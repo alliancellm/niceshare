@@ -21,8 +21,8 @@ if (isset($_GET["logout"])) {
     exit();
 }
 
-require_once "users.php";
-require_once "database.php";
+require_once __DIR__ . '/app/users.php';
+require_once __DIR__ . '/app/database.php';
 
 if (!isLoggedIn()) {
     $_SESSION["error"] = "Bu sayfaya erişmek için giriş yapmalısınız.";

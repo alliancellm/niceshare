@@ -3,7 +3,7 @@ if (session_status() == PHP_SESSION_NONE) {
     session_start();
 }
 
-require "database.php"; // Noktalı virgül eklendi
+require __DIR__ . '/../database.php'; // Noktalı virgül eklendi
 
 $mysqli = connectToDatabase();
 $mysqli->set_charset("utf8mb4");

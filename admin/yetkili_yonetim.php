@@ -2,8 +2,8 @@
 session_start();
 header("Content-Type: text/html; charset=utf-8");
 
-require_once "config.php";
-require_once "auth.php";
+require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../app/auth.php';
 check_access(["god"]);
 
 function aes_encrypt($plaintext)

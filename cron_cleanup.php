@@ -12,7 +12,7 @@ date_default_timezone_set('Europe/Istanbul');
 
 // Gerekli veritabanı dosyasını güvenli yoldan dahil et
 
-require_once __DIR__ . '/database.php';
+require_once __DIR__ . '/app/database.php';
 
 // Veritabanı bağlantısını kur
 

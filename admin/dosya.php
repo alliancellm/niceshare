@@ -2,8 +2,8 @@
 session_start();
 header("Content-Type: text/html; charset=utf-8");
 
-require_once "prefix.php";
-require_once "auth.php";
+require_once __DIR__ . '/../app/bootstrap.php';
+require_once __DIR__ . '/../app/auth.php';
 check_access(["admin", "god"]);
 
 if (isset($_GET["logout"])) {
@@ -22,7 +22,7 @@ if (isset($_GET["logout"])) {
             $params["httponly"],
         );
     }
-    header("Location: admin.php");
+    header("Location: /admin.php");
     exit();
 }
 

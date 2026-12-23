@@ -1,6 +1,6 @@
 <?php
 header('Content-Type: application/json');
-require_once 'database.php';
+require_once __DIR__ . '/database.php';
 
 $conn = connectToDatabase();
 $sorgu = $conn->query("SELECT ayar_degeri FROM ayarlar WHERE ayar_anahtari = 'bakim_modu_aktif'");

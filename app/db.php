@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 if (!defined('NICESHARE_ROOT')) {
-    define('NICESHARE_ROOT', __DIR__);
+    define('NICESHARE_ROOT', dirname(__DIR__));
 }
 if (!defined('NICESHARE_LOCK_FILE')) {
     define('NICESHARE_LOCK_FILE', NICESHARE_ROOT . '/.installed.lock');

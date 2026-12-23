@@ -1,13 +1,13 @@
 <?php
 header("Content-Type: text/html; charset=utf-8");
 
-require "prefix.php";
+require __DIR__ . '/../app/bootstrap.php';
 
 //1. yetki kontrolu
-require "auth.php";
+require __DIR__ . '/../app/auth.php';
 check_access(["admin", "god"]);
 
-require_once "config.php";
+require_once __DIR__ . '/../config.php';
 
 $db_ayarlari = [
     "db1" => [
@@ -53,7 +53,7 @@ if (isset($_GET["logout"])) {
             $params["httponly"],
         );
     }
-    header("Location: admin.php");
+    header("Location: /admin.php");
     exit();
 }
 

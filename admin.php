@@ -1,9 +1,9 @@
 <?php
 session_start();
 header("Content-Type: text/html; charset=utf-8");
-require_once "config.php";
-require "database.php";
-require "prefix.php";
+require_once __DIR__ . '/config.php';
+require __DIR__ . '/app/database.php';
+require __DIR__ . '/app/bootstrap.php';
 
 function aes_decrypt($base64_ciphertext)
 {
@@ -172,7 +172,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     basariliGirisKaydet($conn, $entered_username, $db_role, $client_ip);
                     $login_successful = true;
                     $stmt->close();
-                    header("Location: adminpaneli.php");
+                    header("Location: admin/adminpaneli.php");
                     exit();
                 }
             }
@@ -213,7 +213,7 @@ if (
     isset($_SESSION["user_role"]) &&
     in_array($_SESSION["user_role"], ["admin", "god"], true)
 ) {
-    header("Location: adminpaneli.php");
+    header("Location: admin/adminpaneli.php");
     exit();
 }
 ?>

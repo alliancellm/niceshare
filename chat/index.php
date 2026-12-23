@@ -1,8 +1,8 @@
 <?php
 
-require "../prefix.php";
-require_once "../config.php";
-require_once "../db.php";
+require __DIR__ . '/../app/bootstrap.php';
+require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../app/db.php';
 
 try {
     $pdo = db_pdo();

@@ -1,7 +1,7 @@
 <?php
 
-require_once "prefix.php";
-require_once "auth.php";
+require_once __DIR__ . '/../app/bootstrap.php';
+require_once __DIR__ . '/../app/auth.php';
 check_access(["admin", "god"]);
 
 $conn = connectToDatabase();

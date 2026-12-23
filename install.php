@@ -8,7 +8,7 @@ header('Content-Type: text/html; charset=utf-8');
 header('X-Frame-Options: SAMEORIGIN');
 header('X-Content-Type-Options: nosniff');
 
-require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/app/db.php';
 
 // ------------------------------------------------------------------
 // 1. HARD INSTALLATION LOCK (Server-side enforcement)

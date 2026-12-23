@@ -1,7 +1,7 @@
 <?php
 // serve_preview.php
 session_start();
-require_once "database.php";
+require_once __DIR__ . '/app/database.php';
 
 if (!isset($_GET['f']) || !preg_match("/^[a-zA-Z0-9]+$/", $_GET['f'])) {
     http_response_code(400);

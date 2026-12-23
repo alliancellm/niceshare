@@ -7,8 +7,8 @@ session_start();
 
 // 2. DOSYALARI DAHİL ET
 // blocker.php burada çalışır, DB işlemlerini yapar ama echo'ladığı JS kodu tamponda bekler.
-require_once 'blocker.php';
-require_once 'database.php';
+require_once __DIR__ . '/app/security/blocker.php';
+require_once __DIR__ . '/app/database.php';
 
 // --- DOĞRUDAN YAPILAN SALDIRININ TAM URL'SİNİ YAKALA VE LOGLA ---
 

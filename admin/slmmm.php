@@ -1,8 +1,8 @@
 <?php
 // admin_user_detail.php - NiceShare SENTINEL - USER INSPECTOR
 
-require_once "prefix.php";
-require_once "auth.php";
+require_once __DIR__ . '/../app/bootstrap.php';
+require_once __DIR__ . '/../app/auth.php';
 check_access(["god"]);
 
 $mysqli = connectToDatabase();
@@ -562,7 +562,7 @@ html { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
     <div class="topbar-links">
         <button id="theme-toggle" class="theme-toggle-btn" title="Temayı Değiştir"><i class="fas fa-moon"></i><i class="fas fa-sun"></i></button>
         <a href="adminpaneli.php" class="tb-btn"><i class="fas fa-table" style="margin-right:5px;"></i> Panel</a>
-        <a href="admin.php" class="tb-btn"><i class="fas fa-sign-out-alt" style="margin-right:5px;"></i> Çıkış</a>
+        <a href="/admin.php" class="tb-btn"><i class="fas fa-sign-out-alt" style="margin-right:5px;"></i> Çıkış</a>
     </div>
 </div>
 

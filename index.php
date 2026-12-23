@@ -1,10 +1,10 @@
 <?php
 session_start();
-require_once "database.php";
+require_once __DIR__ . '/app/database.php';
 /*
-require_once 'blocker.php';
+require_once __DIR__ . '/app/security/blocker.php';
 
-include 'guvenlik.php';
+include __DIR__ . '/app/security/guvenlik.php';
 
 echo "<pre>";
 var_dump($_SESSION);
@@ -13,7 +13,7 @@ echo "</pre>";
 
 */
 
-require "prefix.php";
+require __DIR__ . '/app/bootstrap.php';
 
 if (empty($_SESSION["csrf_token"])) {
     $_SESSION["csrf_token"] = bin2hex(random_bytes(32));
@@ -26,7 +26,7 @@ $isAdmin =
     isset($_SESSION["admin_logged_in"]) &&
     $_SESSION["admin_logged_in"] === true;
 
-require_once "users.php";
+require_once __DIR__ . '/app/users.php';
 
 if (isset($_GET["logout"])) {
     session_unset();

@@ -21,6 +21,7 @@ RewriteBase /
 Require all denied
 </FilesMatch>
 
+RewriteRule ^app(/|$) - [F,L]
 RewriteRule ^data(/|$) - [F,L]
 RewriteRule ^uploads/.*\.(php|phtml|php[0-9]?|phar|shtml|cgi|pl|py|sh)$ - [F,L]
 

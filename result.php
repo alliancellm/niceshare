@@ -2,7 +2,7 @@
 header("Content-Type: text/html; charset=utf-8");
 session_start();
 date_default_timezone_set("Europe/Istanbul");
-require_once "database.php";
+require_once __DIR__ . '/app/database.php';
 cleanExpiredItems();
 
 if (isset($_GET["type"]) && isset($_GET["id"])) {

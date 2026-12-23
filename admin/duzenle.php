@@ -2,10 +2,10 @@
 session_start();
 header('Content-Type: text/html; charset=utf-8');
 
-require_once 'database.php';
+require_once __DIR__ . '/../app/database.php';
 
 if (!isset($_SESSION['admin_logged_in']) || $_SESSION['admin_logged_in'] !== true) {
-    header("Location: admin.php");
+    header("Location: /admin.php");
     exit;
 }
 

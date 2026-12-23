@@ -5,7 +5,7 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 ob_start();
 
-require_once __DIR__ . "/database.php";
+require_once __DIR__ . '/database.php';
 
 // İlk açılış kurulum kontrolü (kurulu değilse /install.php'ye yönlendir)
 requireInstalled();
@@ -50,12 +50,12 @@ $is_god = ($user_role === "god");
 $exempt_pages = ["maintenance.php"];
 
 if ($bakim_modu_etkin && !$is_god && !in_array($current_page, $exempt_pages, true)) {
-    header("Location: maintenance.php");
+    header("Location: /maintenance.php");
     exit();
 }
 
 if (!$bakim_modu_etkin && $current_page === "maintenance.php") {
-    header("Location: index.php");
+    header("Location: /index.php");
     exit();
 }
 ?>

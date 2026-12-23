@@ -56,7 +56,7 @@ if (
 ) {
     $_SESSION["toast_message"] = "Bu sayfaya erişim yetkiniz yok.";
     $_SESSION["toast_type"] = "danger";
-    header("Location: adminpaneli.php");
+    header("Location: /admin/adminpaneli.php");
     exit();
 }
 /**
@@ -70,7 +70,7 @@ function check_access(array $allowed_roles = [], bool $require_auth = true)
         $require_auth &&
         (!isset($_SESSION["user_role"]) || $user_role === "guest")
     ) {
-        header("Location: admin.php");
+        header("Location: /admin.php");
         exit();
     }
 

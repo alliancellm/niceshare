@@ -33,10 +33,44 @@
   3. **Initial Admin (`god`) Account** with strong `Argon2id`/`bcrypt` hashing.
   4. **Idempotent Schema Creation, Atomic `config.local.php` Generation & Hard Lock (`.installed.lock`)** — locks `/install.php` and `/setup` with HTTP 403 once completed.
 
-### 5. Administration Panel (`admin.php`, `adminpaneli.php`, `auth.php`)
+### 5. Administration Panel (`admin.php`, `admin/`, `app/auth.php`)
 - Role-based access control (`god`, `admin`, `user`) with granular page/table/edit/delete permissions.
 - Unified **Dispatch** design system (`assets/niceshare.css`) shared across Setup Wizard, File/Text Sharing, Chat, and Admin Panel.
-- File manager (`dosya.php`), user/admin management (`kullanicilariyonet.php`, `yetkili_yonetim.php`), support messages (`mesajlari_yonet.php`), chat moderation (`sohbetadmin.php`), and security/rate-limit monitoring.
+- All internal admin pages are cleanly grouped under `admin/` (`admin/adminpaneli.php`, `admin/dosya.php`, `admin/kullanicilariyonet.php`, `admin/yetkili_yonetim.php`, `admin/mesajlari_yonet.php`, `admin/sohbetadmin.php`, etc.), while core backend libraries live in HTTP-protected `app/`.
+
+---
+
+## Directory Structure
+
+```text
+niceshare/
+├── index.php                  # File & text sharing home
+├── install.php                # 4-step First-Run Setup Wizard (/setup)
+├── upload_file.php            # File upload handler
+├── share_text.php             # Text paste handler
+├── view.php                   # Shared file/text viewer & downloader
+├── serve_preview.php          # CSP-sandboxed inline preview
+├── result.php                 # Share link result page
+├── admin.php                  # Admin login entry (/admin)
+├── config.php                 # Environment & config.local.php loader
+├── config.example.php         # Manual configuration template
+├── cron_cleanup.php           # Expired items cleanup script
+├── server.sh                  # Local PHP dev server manager
+├── app/                       # Internal core (HTTP access denied)
+│   ├── db.php                 # Dual MySQL/SQLite PDO & compatibility layer
+│   ├── database.php           # Connection factory & legacy helpers
+│   ├── bootstrap.php          # Session, settings & first-run gate
+│   ├── auth.php               # RBAC helpers
+│   ├── users.php              # User auth & profile queries
+│   ├── rate_limiter.php       # Per-IP rate limiter
+│   ├── maintenance_check.php  # Maintenance status helper
+│   └── security/              # IP/fingerprint blocker & security helpers
+├── admin/                     # Admin panel pages (dashboard, files, chat, users)
+├── chat/                      # Encrypted public/private chat module
+├── assets/                    # Shared Dispatch CSS design system
+├── fotolar/                   # Brand assets
+└── uploads/                   # Runtime upload storage (gitignored, PHP blocked)
+```
 
 ---
 

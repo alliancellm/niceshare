@@ -1,7 +1,7 @@
 <?php
 session_start();
-require_once "database.php";
-require "prefix.php";
+require_once __DIR__ . '/app/database.php';
+require __DIR__ . '/app/bootstrap.php';
 
 // Veritabanından sadece bakım modu ayarını çekiyoruz.
 $conn = connectToDatabase();
