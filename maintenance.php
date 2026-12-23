@@ -168,16 +168,22 @@ setTimeout(() => {
     if (preloader && !preloader.classList.contains('hidden')) preloader.classList.add('hidden');
 }, 4000);
 
-setInterval(() => {
-    fetch('check_maintenance.php')
-        .then(res => res.json())
-        .then(data => {
-            if (!data.data) {
-                window.location.href = 'index.php';
-            }
-        })
-        .catch(() => {});
-}, 10000);
+(() => {
+    let maintBusy = false;
+    setInterval(() => {
+        if (document.hidden || maintBusy) return;
+        maintBusy = true;
+        fetch('/check_maintenance.php', { cache: 'no-store', credentials: 'same-origin' })
+            .then(res => (res.ok ? res.json() : null))
+            .then(data => {
+                if (data && !data.maintenance && !data.data) {
+                    window.location.href = '/index.php';
+                }
+            })
+            .catch(() => {})
+            .finally(() => { maintBusy = false; });
+    }, 15000);
+})();
 </script>
 </body>
 </html>

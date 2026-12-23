@@ -435,6 +435,7 @@ if (isset($_GET["logout"])) {
             </div>
             <div class="modal-body">
                 <form action="login.php" method="post" style="display:flex; flex-direction:column; gap:16px;">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
                     <input type="hidden" name="action" value="login">
                     <label class="field">Kullanıcı Adı
                         <input class="input" placeholder="Kullanıcı adınızı girin" type="text" name="username" required>
@@ -458,6 +459,7 @@ if (isset($_GET["logout"])) {
             </div>
             <div class="modal-body">
                 <form action="login.php" method="post" style="display:flex; flex-direction:column; gap:14px;">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
                     <input type="hidden" name="action" value="register">
                     <label class="field">Kullanıcı Adı
                         <input class="input" placeholder="Kullanıcı adınızı girin" type="text" name="username" required>
@@ -773,12 +775,19 @@ if (isset($_GET["logout"])) {
 
 <?php if (!$is_god): ?>
 <script>
-setInterval(() => {
-    fetch('check_maintenance.php')
-        .then(res => res.json())
-        .then(data => { if (data.data) window.location.href = 'maintenance.php'; })
-        .catch(() => {});
-}, 10000);
+(() => {
+    let maintBusy = false;
+    const pollMaintenance = () => {
+        if (document.hidden || maintBusy) return;
+        maintBusy = true;
+        fetch('/check_maintenance.php', { cache: 'no-store', credentials: 'same-origin' })
+            .then(res => (res.ok ? res.json() : null))
+            .then(data => { if (data && (data.maintenance || data.data)) window.location.href = '/maintenance.php'; })
+            .catch(() => {})
+            .finally(() => { maintBusy = false; });
+    };
+    setInterval(pollMaintenance, 15000);
+})();
 </script>
 <?php endif; ?>
 
@@ -788,7 +797,7 @@ setInterval(() => {
         const registerForm = document.querySelector('#register-modal form');
 
         const handleFormSubmit = (form) => {
-            form.addEventListener('submit', function(e) {
+            form.addEventListener('submit', async function(e) {
                 e.preventDefault();
                 const formData = new FormData(form);
                 const submitButton = form.querySelector('button[type="submit"]');
@@ -799,27 +808,43 @@ setInterval(() => {
                 const existingAlert = form.querySelector('.alert-message');
                 if (existingAlert) existingAlert.remove();
 
-                fetch('login.php', { method: 'POST', body: formData })
-                .then(response => response.json())
-                .then(data => {
+                try {
+                    const response = await fetch('/login.php', {
+                        method: 'POST',
+                        body: formData,
+                        credentials: 'same-origin',
+                        headers: { 'Accept': 'application/json' }
+                    });
+                    const rawText = await response.text();
+                    let data = null;
+                    try {
+                        data = JSON.parse(rawText);
+                    } catch (_) {
+                        throw new Error('Geçersiz sunucu yanıtı');
+                    }
+
                     const alertDiv = document.createElement('div');
-                    alertDiv.className = 'alert-message';
-                    alertDiv.style.cssText = `padding:12px 14px;margin-bottom:14px;border-radius:10px;font-size:13px;font-weight:600;${data.success ? 'background:rgba(111,156,118,.15);color:#4b7a52;' : 'background:rgba(161,63,52,.12);color:var(--seal);'}`;
-                    alertDiv.textContent = (data.success ? 'Başarılı! ' : 'Hata! ') + data.message;
+                    alertDiv.className = 'alert-message alert ' + (data.success ? 'alert-ok' : 'alert-err');
+                    alertDiv.style.marginBottom = '14px';
+                    alertDiv.textContent = (data.success ? 'Başarılı! ' : 'Hata! ') + (data.message || '');
                     form.prepend(alertDiv);
 
-                    if (data.success) { setTimeout(() => { window.location.reload(); }, 1500); }
-                    else { submitButton.innerHTML = originalButtonText; submitButton.disabled = false; }
-                })
-                .catch(error => {
-                    console.error('Sunucu Hatası:', error);
+                    if (data.success) {
+                        setTimeout(() => { window.location.reload(); }, 600);
+                    } else {
+                        submitButton.innerHTML = originalButtonText;
+                        submitButton.disabled = false;
+                    }
+                } catch (error) {
+                    console.error('Giriş isteği hatası:', error);
                     const alertDiv = document.createElement('div');
-                    alertDiv.className = 'alert-message';
-                    alertDiv.style.cssText = 'padding:12px 14px;margin-bottom:14px;border-radius:10px;font-size:13px;font-weight:600;background:rgba(161,63,52,.12);color:var(--seal);';
+                    alertDiv.className = 'alert-message alert alert-err';
+                    alertDiv.style.marginBottom = '14px';
                     alertDiv.textContent = 'Hata! Sunucuya bağlanırken bir sorun oluştu.';
                     form.prepend(alertDiv);
-                    submitButton.innerHTML = originalButtonText; submitButton.disabled = false;
-                });
+                    submitButton.innerHTML = originalButtonText;
+                    submitButton.disabled = false;
+                }
             });
         };
 

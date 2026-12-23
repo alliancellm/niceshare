@@ -340,11 +340,11 @@ $dbConnection->close();
                     </div>
                 <?php else: ?>
                     <div>
-                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
                             <span class="eyebrow" style="margin:0;">Metin İçeriği</span>
-                            <div style="display:flex; gap:8px;">
-                                <a href="data:text/plain;charset=utf-8,<?php echo rawurlencode($contentInfo["content"]); ?>" download="metin_<?php echo $contentID; ?>.txt" class="quick-chip"><i class="fas fa-download"></i> İndir</a>
-                                <button id="copy-button" onclick="copyTextToClipboard()" class="quick-chip" style="background:var(--brass); color:#1a1206; border-color:var(--brass);"><i class="fas fa-copy"></i> Kopyala</button>
+                            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                                <a href="data:text/plain;charset=utf-8,<?php echo rawurlencode($contentInfo["content"]); ?>" download="metin_<?php echo htmlspecialchars($contentID, ENT_QUOTES, 'UTF-8'); ?>.txt" class="btn btn-ghost btn-sm"><i class="fas fa-download"></i> İndir</a>
+                                <button id="copy-button" type="button" onclick="copyTextToClipboard()" class="btn btn-brass btn-sm"><i class="fas fa-copy"></i> Kopyala</button>
                             </div>
                         </div>
                         <pre id="text-content" class="text-content"><?php echo htmlspecialchars($contentInfo["content"], ENT_QUOTES, 'UTF-8'); ?></pre>
@@ -353,11 +353,11 @@ $dbConnection->close();
             </div>
 
             <!-- Footer Actions -->
-            <div class="tear" style="justify-content:center; border-top:1px dashed var(--line); padding-top:24px; margin-top:24px;">
+            <div class="tear" style="display:flex; justify-content:center; align-items:center; gap:12px; flex-wrap:wrap; border-top:1px dashed var(--line); padding-top:24px; margin-top:24px;">
                 <?php if ($contentType === 'file' && !$showPasswordScreen): ?>
-                    <a id="download-btn" href="?f=<?php echo $contentID; ?>&download=1" class="btn btn-brass" style="height:48px; padding:0 32px;"><i class="fas fa-download"></i> İndir (<?php echo $contentInfo["download_count"]; ?>)</a>
+                    <a id="download-btn" href="?f=<?php echo htmlspecialchars($contentID, ENT_QUOTES, 'UTF-8'); ?>&download=1" class="btn btn-brass" style="height:48px; padding:0 28px;"><i class="fas fa-download"></i> İndir (<?php echo (int)$contentInfo["download_count"]; ?>)</a>
                 <?php endif; ?>
-                <a href="index.php" class="btn btn-outline-seal" style="height:48px; padding:0 32px;"><i class="fas fa-home"></i> Ana Sayfa</a>
+                <a href="index.php" class="btn btn-outline-seal" style="height:48px; padding:0 28px;"><i class="fas fa-home"></i> Ana Sayfa</a>
             </div>
         </section>
     </main>

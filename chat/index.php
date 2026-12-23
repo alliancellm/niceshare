@@ -642,14 +642,48 @@ if (isset($_GET["api"])) {
 
     <?php if (!$is_god): ?>
     <script>
-    setInterval(() => {
-        fetch('check_maintenance.php')
-            .then(res => res.json())
-            .then(data => { if (data.data) window.location.href = 'maintenance.php'; })
-            .catch(() => {});
-    }, 10000);
+    (() => {
+        let maintBusy = false;
+        setInterval(() => {
+            if (document.hidden || maintBusy) return;
+            maintBusy = true;
+            fetch('/check_maintenance.php', { cache: 'no-store', credentials: 'same-origin' })
+                .then(res => (res.ok ? res.json() : null))
+                .then(data => { if (data && (data.maintenance || data.data)) window.location.href = '/maintenance.php'; })
+                .catch(() => {})
+                .finally(() => { maintBusy = false; });
+        }, 15000);
+    })();
     </script>
     <?php endif; ?>
+
+    <style>
+    /* GPU-friendly chat animations & micro-interactions */
+    @keyframes nsMsgInMe {
+        from { opacity: 0; transform: translate3d(14px, 8px, 0) scale(0.97); }
+        to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    @keyframes nsMsgInThem {
+        from { opacity: 0; transform: translate3d(-14px, 8px, 0) scale(0.97); }
+        to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    @keyframes nsToastIn {
+        from { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.96); }
+        to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    .msg-row.is-new.me { animation: nsMsgInMe 240ms cubic-bezier(.22,1,.36,1) both; will-change: transform, opacity; }
+    .msg-row.is-new.them { animation: nsMsgInThem 240ms cubic-bezier(.22,1,.36,1) both; will-change: transform, opacity; }
+    .chat-messages { scroll-behavior: smooth; }
+    .send-btn { transition: transform 140ms cubic-bezier(.22,1,.36,1), filter 160ms ease, opacity 160ms ease; }
+    .send-btn:active { transform: scale(0.92); }
+    .send-btn.is-sending { opacity: 0.65; pointer-events: none; }
+    .toast.show { animation: nsToastIn 200ms cubic-bezier(.22,1,.36,1) both; }
+    @media (prefers-reduced-motion: reduce) {
+        .msg-row.is-new.me, .msg-row.is-new.them, .toast.show { animation: none !important; }
+        .chat-messages { scroll-behavior: auto; }
+        .send-btn { transition: none; }
+    }
+    </style>
 
 
     <script>
@@ -794,6 +828,10 @@ if (isset($_GET["api"])) {
                     const box = document.getElementById('chat-messages');
                     const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
 
+                    function escapeHtmlChat(str) {
+                        return String(str ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+                    }
+
                     function formatChatMessage(safeText) {
                         return safeText.replace(/(https?:\/\/[^\s<]+)?\/([a-km-z2-9]{7}(?:dsy|mtn))\b/gi, function(match, origin, code) {
                             const isFile = code.toLowerCase().endsWith('dsy');
@@ -804,13 +842,14 @@ if (isset($_GET["api"])) {
                         });
                     }
 
+                    const shouldAnimate = lastMessageId > 0;
                     data.messages.forEach(msg => {
                         const isMe = msg.sender_id == MY_USER_ID;
                         const row = document.createElement('div');
-                        row.className = 'msg-row ' + (isMe ? 'me' : 'them');
+                        row.className = 'msg-row ' + (isMe ? 'me' : 'them') + (shouldAnimate ? ' is-new' : '');
                         let html = '';
                         if (!isMe && currentChatUserId === 0 && msg.sender_name) {
-                            html += `<div class="msg-who">${msg.sender_name}</div>`;
+                            html += `<div class="msg-who">${escapeHtmlChat(msg.sender_name)}</div>`;
                         } else if (isMe) {
                             html += `<div class="msg-who">Sen</div>`;
                         }
@@ -828,9 +867,11 @@ if (isset($_GET["api"])) {
 
     async function sendMessage() {
         const input = document.getElementById('msg-input');
+        const sendBtn = document.querySelector('.send-btn');
         const message = input.value.trim();
         if (!message) return;
         input.value = '';
+        if (sendBtn) sendBtn.classList.add('is-sending');
 
         try {
             const res = await fetch('?api=send', {
@@ -844,6 +885,9 @@ if (isset($_GET["api"])) {
             }
             syncData();
         } catch(e) {}
+        finally {
+            if (sendBtn) sendBtn.classList.remove('is-sending');
+        }
     }
 
     const inp = document.getElementById('msg-input');

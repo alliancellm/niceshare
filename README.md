@@ -2,6 +2,9 @@
 
 **NiceShare** is a self-hosted PHP web application designed for personal use and small groups/friends. It combines **file sharing**, **text/note sharing**, and an **encrypted real-time chat** in a single lightweight deployment with a built-in **First-Run Setup Wizard** (supporting both **MySQL/MariaDB** and **SQLite**) and a unified administration panel.
 
+### Live Demo
+Try the running instance at **[https://nicemensclub.com](https://nicemensclub.com)**.
+
 ---
 
 ## Core Modules

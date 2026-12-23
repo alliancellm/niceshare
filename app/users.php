@@ -207,8 +207,3 @@ function addUserIdToTextsTable() {
     
     $conn->close();
 }
-
-createUsersTable();
-addUserIdToFilesTable();
-addUserIdToTextsTable();
-?>

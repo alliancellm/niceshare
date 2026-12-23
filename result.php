@@ -166,20 +166,15 @@ if (isset($_GET["type"]) && isset($_GET["id"])) {
 
                 <div class="qr-wrap">
                     <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
-                        <button id="toggle-qr-btn" onclick="toggleQRCode()" class="btn btn-ghost">
-                            <i class="fas fa-qrcode"></i> <span>QR Kodu Gizle / Göster</span>
+                        <button id="toggle-qr-btn" type="button" onclick="toggleQRCode()" class="btn btn-ghost">
+                            <i class="fas fa-qrcode"></i> <span>QR Kodu Gizle</span>
                         </button>
                         <a href="chat/index.php" class="btn btn-ghost">
                             <i class="fas fa-comments"></i> <span>Sohbette Paylaş</span>
                         </a>
                     </div>
-                    <script>
-                        window.addEventListener('DOMContentLoaded', () => {
-                            if (typeof toggleQRCode === 'function') { toggleQRCode(); }
-                        });
-                    </script>
-                    <div id="qr-container" style="display:none;">
-                        <div id="qr-kutu"></div>
+                    <div id="qr-container" style="display:flex;">
+                        <div id="qr-kutu" style="padding:14px; background:#ffffff; border-radius:14px; display:inline-flex; align-items:center; justify-content:center; box-shadow:var(--shadow);"></div>
                     </div>
                 </div>
 
@@ -240,14 +235,35 @@ if (isset($_GET["type"]) && isset($_GET["id"])) {
             `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
     }, 1000);
 
-    new QRCode(document.getElementById("qr-kutu"), {
-        text: "<?php echo $shareURL; ?>",
-        width: 150,
-        height: 150,
-        colorDark : "#000000",
-        colorLight : "#ffffff",
-        correctLevel : QRCode.CorrectLevel.M
-    });
+    function renderShareQR() {
+        const box = document.getElementById("qr-kutu");
+        if (!box) return;
+        box.innerHTML = "";
+        const shareText = <?php echo json_encode($shareURL, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE); ?>;
+        if (typeof QRCode === "function") {
+            new QRCode(box, {
+                text: shareText,
+                width: 176,
+                height: 176,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.M
+            });
+            // Ensure visible crisp canvas even if qrcodejs's async img swap fails in hidden/offscreen paints
+            setTimeout(() => {
+                const canvas = box.querySelector("canvas");
+                const img = box.querySelector("img");
+                if (canvas) {
+                    canvas.style.display = "block";
+                    canvas.style.width = "176px";
+                    canvas.style.height = "176px";
+                    if (img) img.style.display = "none";
+                }
+            }, 50);
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', renderShareQR);
 
     function toggleQRCode() {
         const qrContainer = document.getElementById('qr-container');
@@ -256,6 +272,9 @@ if (isset($_GET["type"]) && isset($_GET["id"])) {
         if (qrContainer.style.display === 'none') {
             qrContainer.style.display = 'flex';
             btnSpan.textContent = 'QR Kodu Gizle';
+            if (!document.querySelector('#qr-kutu canvas, #qr-kutu img')) {
+                renderShareQR();
+            }
         } else {
             qrContainer.style.display = 'none';
             btnSpan.textContent = 'QR Kodu Göster';
