@@ -105,8 +105,21 @@ Open `http://127.0.0.1:8080` — you will be redirected to `/install.php` to com
    */10 * * * * /usr/bin/php /path/to/niceshare/cron_cleanup.php >/dev/null 2>&1
    ```
 
-### Option C: Automatic FTP/FTPS Deploy via GitHub Actions
+### Option C: Docker (VPS / Local)
+```bash
+# SQLite mode (zero-config, single container)
+docker compose up -d --build
+
+# Or with MariaDB included
+docker compose --profile mysql up -d --build
+```
+Then open `http://localhost:8080` to finish the 4-step setup wizard.
+
+### Option D: Automatic FTP/FTPS Deploy via GitHub Actions
 `.github/workflows/deploy-infinityfree.yml` syncs pushes on `main` using `lftp` while preserving server-side `config.local.php`, `.installed.lock`, `data/`, `uploads/`, and `archives/`. Configure these Repository Secrets: `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`, and `FTP_SERVER_DIR`.
+
+### Cron-Free Lazy Cleanup
+On shared hosts without OS cron jobs (such as InfinityFree), `app/bootstrap.php` runs a lightweight timestamp-gated cleanup (at most once per hour) to purge expired files and texts automatically.
 
 ---
 

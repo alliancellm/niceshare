@@ -620,6 +620,9 @@ if (isset($_GET["api"])) {
                     <path d="M2.5 13.5L8 8L2.5 2.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
                   </svg>
                 </div>
+                <a href="/index.php" target="_blank" rel="noopener" title="Dosya veya Metin Paylaş" style="display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;border:1px solid var(--line-strong);color:var(--brass);flex-shrink:0;">
+                  <i class="fas fa-paperclip"></i>
+                </a>
                 <input type="text" id="msg-input" placeholder="mesajınızı yazın…" autocomplete="off">
                 <button class="send-btn" onclick="sendMessage()">
 
@@ -791,6 +794,16 @@ if (isset($_GET["api"])) {
                     const box = document.getElementById('chat-messages');
                     const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
 
+                    function formatChatMessage(safeText) {
+                        return safeText.replace(/(https?:\/\/[^\s<]+)?\/([a-km-z2-9]{7}(?:dsy|mtn))\b/gi, function(match, origin, code) {
+                            const isFile = code.toLowerCase().endsWith('dsy');
+                            const url = (origin || '') + '/' + code;
+                            const label = isFile ? 'Dosya Paylaşımı' : 'Metin Paylaşımı';
+                            const icon = isFile ? 'fa-file-download' : 'fa-file-alt';
+                            return `<a href="${url}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:8px 12px;margin:4px 0;border-radius:10px;border:1px solid var(--brass);background:var(--surface-2);color:var(--text);text-decoration:none;font-size:12.5px;font-weight:700;"><i class="fas ${icon}" style="color:var(--brass);"></i><span>${label} · <code>${code}</code></span><i class="fas fa-external-link-alt" style="font-size:10px;color:var(--text-dim);"></i></a>`;
+                        });
+                    }
+
                     data.messages.forEach(msg => {
                         const isMe = msg.sender_id == MY_USER_ID;
                         const row = document.createElement('div');
@@ -801,7 +814,7 @@ if (isset($_GET["api"])) {
                         } else if (isMe) {
                             html += `<div class="msg-who">Sen</div>`;
                         }
-                        html += `<div class="msg-bubble">${msg.message}</div>`;
+                        html += `<div class="msg-bubble">${formatChatMessage(msg.message)}</div>`;
                         row.innerHTML = html;
                         box.appendChild(row);
                         lastMessageId = Math.max(lastMessageId, msg.id);

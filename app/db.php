@@ -395,6 +395,9 @@ function db_create_schema(PDO $pdo, string $driver, string $prefix = ''): void
         ['gelismis_guvenlik', '1'],
         ['bakim_modu_aktif', '0'],
         ['cloudflare_turnstile_enabled', '0'],
+        ['site_name', 'NiceShare'],
+        ['site_lang', 'tr'],
+        ['max_upload_mb', '10'],
     ];
     $insertSql = $isSqlite
         ? "INSERT OR IGNORE INTO `{$p}ayarlar` (ayar_anahtari, ayar_degeri) VALUES (?, ?)"

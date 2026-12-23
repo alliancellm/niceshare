@@ -80,6 +80,9 @@ if (!isset($_SESSION['install_state']) || !is_array($_SESSION['install_state']))
         'admin' => [
             'username' => '',
             'email' => '',
+            'site_name' => 'NiceShare',
+            'site_lang' => 'tr',
+            'max_upload_mb' => 10,
         ],
     ];
 }
@@ -268,9 +271,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $adminEmail = trim((string)($_POST['admin_email'] ?? ''));
             $adminPass = (string)($_POST['admin_password'] ?? '');
             $adminPass2 = (string)($_POST['admin_password_confirm'] ?? '');
+            $siteName = trim((string)($_POST['site_name'] ?? 'NiceShare'));
+            if ($siteName === '' || mb_strlen($siteName) > 60) {
+                $siteName = 'NiceShare';
+            }
+            $siteLang = strtolower(trim((string)($_POST['site_lang'] ?? 'tr')));
+            if (!in_array($siteLang, ['tr', 'en'], true)) {
+                $siteLang = 'tr';
+            }
+            $maxUploadMb = max(1, min(135, (int)($_POST['max_upload_mb'] ?? 10)));
 
             $_SESSION['install_state']['admin']['username'] = $adminUser;
             $_SESSION['install_state']['admin']['email'] = $adminEmail;
+            $_SESSION['install_state']['admin']['site_name'] = $siteName;
+            $_SESSION['install_state']['admin']['site_lang'] = $siteLang;
+            $_SESSION['install_state']['admin']['max_upload_mb'] = $maxUploadMb;
 
             if (!preg_match('/^[a-zA-Z0-9_]{3,50}$/', $adminUser)) {
                 $errorMsg = 'Yönetici kullanıcı adı 3–50 karakter uzunluğunda olmalı ve yalnızca harf, rakam veya alt çizgi (_) içermelidir.';
@@ -313,6 +328,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     }
 
                     db_create_schema($pdo, $driver, $prefix);
+
+                    // Save site customization settings
+                    $updSet = $pdo->prepare("UPDATE `{$prefix}ayarlar` SET ayar_degeri = ? WHERE ayar_anahtari = ?");
+                    $updSet->execute([$siteName, 'site_name']);
+                    $updSet->execute([$siteLang, 'site_lang']);
+                    $updSet->execute([(string)$maxUploadMb, 'max_upload_mb']);
 
                     // 2) Hash admin password with Argon2id (or bcrypt fallback)
                     $hashAlgo = defined('PASSWORD_ARGON2ID') ? PASSWORD_ARGON2ID : PASSWORD_BCRYPT;
@@ -633,6 +654,22 @@ $adminState = $_SESSION['install_state']['admin'] ?? [];
                         <label class="field">
                             Parola Tekrarı
                             <input class="input" type="password" name="admin_password_confirm" required minlength="10" autocomplete="new-password" />
+                        </label>
+                        <label class="field">
+                            Site Adı
+                            <input class="input" type="text" name="site_name" maxlength="60" value="<?= htmlspecialchars((string)($adminState['site_name'] ?? 'NiceShare'), ENT_QUOTES, 'UTF-8') ?>" placeholder="NiceShare" />
+                        </label>
+                        <label class="field">
+                            Varsayılan Dil (TR / EN)
+                            <select class="input" name="site_lang">
+                                <option value="tr" <?= ($adminState['site_lang'] ?? 'tr') === 'tr' ? 'selected' : '' ?>>Türkçe (TR)</option>
+                                <option value="en" <?= ($adminState['site_lang'] ?? '') === 'en' ? 'selected' : '' ?>>English (EN)</option>
+                            </select>
+                        </label>
+                        <label class="field">
+                            Maksimum Dosya Boyutu (MB)
+                            <input class="input mono-num" type="number" name="max_upload_mb" min="1" max="135" value="<?= (int)($adminState['max_upload_mb'] ?? 10) ?>" />
+                            <span class="field-hint">InfinityFree ücretsiz planda 10 MB önerilir.</span>
                         </label>
                     </div>
 

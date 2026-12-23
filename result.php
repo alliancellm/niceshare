@@ -165,9 +165,19 @@ if (isset($_GET["type"]) && isset($_GET["id"])) {
                 </div>
 
                 <div class="qr-wrap">
-                    <button id="toggle-qr-btn" onclick="toggleQRCode()" class="btn btn-ghost">
-                        <i class="fas fa-qrcode"></i> <span>QR Kodu Göster</span>
-                    </button>
+                    <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+                        <button id="toggle-qr-btn" onclick="toggleQRCode()" class="btn btn-ghost">
+                            <i class="fas fa-qrcode"></i> <span>QR Kodu Gizle / Göster</span>
+                        </button>
+                        <a href="chat/index.php" class="btn btn-ghost">
+                            <i class="fas fa-comments"></i> <span>Sohbette Paylaş</span>
+                        </a>
+                    </div>
+                    <script>
+                        window.addEventListener('DOMContentLoaded', () => {
+                            if (typeof toggleQRCode === 'function') { toggleQRCode(); }
+                        });
+                    </script>
                     <div id="qr-container" style="display:none;">
                         <div id="qr-kutu"></div>
                     </div>

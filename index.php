@@ -49,11 +49,11 @@ if (isset($_GET["logout"])) {
 }
 ?>
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="<?= htmlspecialchars(ns_lang(), ENT_QUOTES, 'UTF-8') ?>">
 <head>
     <meta charset="utf-8" />
     <meta content="width=device-width, initial-scale=1.0" name="viewport" />
-    <title>NiceShare - Dosya ve Metin Paylaşımı</title>
+    <title><?= htmlspecialchars(ns_site_name(), ENT_QUOTES, 'UTF-8') ?> - <?= htmlspecialchars(t('tab_file'), ENT_QUOTES, 'UTF-8') ?> &amp; <?= htmlspecialchars(t('tab_text'), ENT_QUOTES, 'UTF-8') ?></title>
     <link rel="stylesheet" href="/assets/niceshare.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
@@ -163,14 +163,15 @@ if (isset($_GET["logout"])) {
             <a href="/" class="brandmark">
                 <img src="/fotolar/logo.png" alt="NiceShare">
 
-                <span class="word">NiceShare</span>
+                <span class="word"><?= htmlspecialchars(ns_site_name(), ENT_QUOTES, 'UTF-8') ?></span>
 
             </a>
 
             <nav class="nav-links">
-                <a href="chat/index.php"><i class="fas fa-comments"></i> Sohbet</a>
+                <a href="chat/index.php"><i class="fas fa-comments"></i> <?= htmlspecialchars(t('nav_chat'), ENT_QUOTES, 'UTF-8') ?></a>
+                <a href="?lang=<?= ns_lang() === 'tr' ? 'en' : 'tr' ?>" title="Dil / Language"><i class="fas fa-globe"></i> <?= ns_lang() === 'tr' ? 'EN' : 'TR' ?></a>
                 <button onclick="toggleTheme()" id="theme-toggle"><i class="fas fa-moon" id="theme-icon"></i> <span id="theme-label">Koyu</span></button>
-                <a href="admin.php" class="accent"><i class="fas fa-user-shield"></i> Admin</a>
+                <a href="admin.php" class="accent"><i class="fas fa-user-shield"></i> <?= htmlspecialchars(t('nav_admin'), ENT_QUOTES, 'UTF-8') ?></a>
                 <?php if (
                     isset($_SESSION["user_role"]) &&
                     $_SESSION["user_role"] === "god"
@@ -223,9 +224,9 @@ if (isset($_GET["logout"])) {
     <main class="container">
         <section class="hero">
             <div class="hero-copy">
-                <span class="eyebrow">Kargo Fişi &middot; Şifreli Depo</span>
-                <h1>Dosyanı bırak,<br><em>iz bırakma.</em></h1>
-                <p class="lead">İçeriğini yükle, bir bağlantı al, süresi dolunca kendiliğinden buharlaşsın. Kayıt zorunlu değil — istersen tamamen anonim gönder.</p>
+                <span class="eyebrow"><?= htmlspecialchars(t('hero_eyebrow'), ENT_QUOTES, 'UTF-8') ?></span>
+                <h1><?= htmlspecialchars(t('hero_title_1'), ENT_QUOTES, 'UTF-8') ?><br><em><?= htmlspecialchars(t('hero_title_2'), ENT_QUOTES, 'UTF-8') ?></em></h1>
+                <p class="lead"><?= htmlspecialchars(t('hero_lead'), ENT_QUOTES, 'UTF-8') ?></p>
 
                 <div class="route">
                     <div class="route-step">
@@ -283,14 +284,35 @@ if (isset($_GET["logout"])) {
 
                     <div class="ticket-notch tear">
                         <div class="stamp-row" style="flex:1;">
-                            <button id="password-button" type="button" onclick="openModal('set-password-modal')" class="stamp-btn"><i class="fas fa-lock"></i>Şifre</button>
-                            <button id="expiry-button" type="button" onclick="openModal('set-expiration-modal')" class="stamp-btn"><i class="fas fa-hourglass-half"></i>Süre</button>
-                            <button id="limit-button" type="button" onclick="openModal('set-limit-modal')" class="stamp-btn"><i class="fas fa-eye"></i>Sınır</button>
+                            <button id="password-button" type="button" onclick="openModal('set-password-modal')" class="stamp-btn"><i class="fas fa-lock"></i><?= htmlspecialchars(t('btn_password'), ENT_QUOTES, 'UTF-8') ?></button>
+                            <button id="expiry-button" type="button" onclick="openModal('set-expiration-modal')" class="stamp-btn"><i class="fas fa-hourglass-half"></i><?= htmlspecialchars(t('btn_expiry'), ENT_QUOTES, 'UTF-8') ?></button>
+                            <button id="limit-button" type="button" onclick="openModal('set-limit-modal')" class="stamp-btn"><i class="fas fa-eye"></i><?= htmlspecialchars(t('btn_limit'), ENT_QUOTES, 'UTF-8') ?></button>
                         </div>
                     </div>
-                    <button type="submit" id="submit-btn" class="btn btn-brass btn-block" style="height:50px; margin-top:14px; font-size:14px;">
-                        Bağlantı Oluştur <i class="fas fa-arrow-right"></i>
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:10px; flex-wrap:wrap;">
+                        <button type="button" id="burn-once-btn" class="quick-chip" onclick="toggleBurnAfterReading()" style="display:inline-flex; align-items:center; gap:6px;">
+                            <i class="fas fa-fire"></i> <span id="burn-once-label"><?= htmlspecialchars(t('burn_once'), ENT_QUOTES, 'UTF-8') ?></span>
+                        </button>
+                        <span style="font-family:var(--font-mono); font-size:11px; color:var(--text-dim);">Max: <?= ns_max_upload_mb() ?> MB</span>
+                    </div>
+                    <button type="submit" id="submit-btn" class="btn btn-brass btn-block" style="height:50px; margin-top:12px; font-size:14px;">
+                        <?= htmlspecialchars(t('create_link'), ENT_QUOTES, 'UTF-8') ?> <i class="fas fa-arrow-right"></i>
                     </button>
+                    <script>
+                        function toggleBurnAfterReading() {
+                            const inp = document.getElementById('view-limit-input');
+                            const btn = document.getElementById('burn-once-btn');
+                            const lbl = document.getElementById('burn-once-label');
+                            const limitBtn = document.getElementById('limit-button');
+                            if (!inp || !btn) return;
+                            const active = inp.value === '1';
+                            inp.value = active ? '0' : '1';
+                            btn.style.borderColor = active ? '' : 'var(--seal)';
+                            btn.style.color = active ? '' : 'var(--seal)';
+                            if (lbl) lbl.textContent = active ? <?= json_encode(t('burn_once')) ?> : <?= json_encode(t('burn_once_active')) ?>;
+                            if (limitBtn) limitBtn.classList.toggle('set', !active);
+                        }
+                    </script>
                     <input type="hidden" name="csrf_token" value="<?= $_SESSION[
                         "csrf_token"
                     ] ?>">

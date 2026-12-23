@@ -153,8 +153,16 @@ if (isset($_POST["submit"])) {
                 exit;
             }
 
-            if ($fileSize > 135 * 1024 * 1024) {
-                header("Location: error.php?msg=Dosya boyutu çok büyük.");
+            $maxUploadMb = 10;
+            $maxRes = $dbConnection->query("SELECT ayar_degeri FROM ayarlar WHERE ayar_anahtari = 'max_upload_mb'");
+            if ($maxRes && ($maxRow = $maxRes->fetch_assoc())) {
+                $cfgMb = (int)$maxRow['ayar_degeri'];
+                if ($cfgMb >= 1 && $cfgMb <= 135) {
+                    $maxUploadMb = $cfgMb;
+                }
+            }
+            if ($fileSize > $maxUploadMb * 1024 * 1024) {
+                header("Location: error.php?msg=" . urlencode("Dosya boyutu sınırı ({$maxUploadMb} MB) aşıldı."));
                 exit;
             }
 

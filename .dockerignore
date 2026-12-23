@@ -1,0 +1,11 @@
+.git
+.github
+.gitignore
+.aider*
+.server.pid
+.server.log
+config.local.php
+.installed.lock
+uploads/*
+data/
+archives/

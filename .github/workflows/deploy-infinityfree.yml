@@ -73,6 +73,10 @@ jobs:
             --exclude-glob .installed.lock \
             --exclude-glob data/** \
             --exclude-glob README.md \
+            --exclude-glob LICENSE \
+            --exclude-glob Dockerfile \
+            --exclude-glob docker-compose.yml \
+            --exclude-glob .dockerignore \
             --exclude-glob desing.md \
             --exclude-glob uploads/** \
             --exclude-glob archives/** \
