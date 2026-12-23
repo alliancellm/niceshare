@@ -1,9 +1,6 @@
 name: Deploy to InfinityFree (FTP/FTPS)
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
 
 concurrency:
