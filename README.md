@@ -1,126 +1,84 @@
 # NiceShare
 
-**NiceShare** is a self-hosted PHP cloud file and text sharing web application with expiration controls, optional password protection, client-side end-to-end encryption (E2EE), view/download limits, an encrypted real-time chat module, and a full role-based administration panel.
+**NiceShare** is a self-hosted PHP web application designed for personal use and small groups/friends. It combines **file sharing**, **text/note sharing**, and an **encrypted real-time chat** in a single lightweight deployment with a built-in **First-Run Setup Wizard** (supporting both **MySQL/MariaDB** and **SQLite**) and a unified administration panel.
 
 ---
 
-## Features
+## Core Modules
 
-### File & Text Sharing
-- **Anonymous or Authenticated Uploads:** Share files or text snippets without requiring an account, or register/sign in to manage your shared items.
-- **Multi-File Bundling:** Uploading multiple files at once automatically packages them into a `.zip` archive (`ZipArchive`).
-- **Short Clean URLs:** Apache `.htaccess` rewrite rules map short IDs (`/<7-char>dsy` for files, `/<7-char>mtn` for texts) directly to `view.php`.
-- **Expiration & Auto-Cleanup:** Configurable expiration times (minutes/hours/days) with automatic removal of expired files and texts via `cron_cleanup.php` and `cleanExpiredItems()`.
-- **View & Download Limits:** Set a maximum view/download count (up to 999); once reached, items are automatically archived/removed.
-- **Safe Inline Previews:** `serve_preview.php` serves previews with strict `Content-Security-Policy` headers (`script-src 'none'`).
+### 1. File Sharing (`index.php`, `upload_file.php`, `view.php`, `serve_preview.php`)
+- **Anonymous or Account-Based Uploads:** Share files without registration, or sign in to manage your uploads.
+- **Multi-File ZIP Bundling:** Uploading multiple files packages them into a `.zip` archive via `ZipArchive`.
+- **Short Clean URLs:** Apache `.htaccess` rewrite rules map `/<7-char>dsy` directly to `view.php?f=...`.
+- **Expiration & Download Limits:** Configurable expiry duration and max view/download count (up to 999) with automatic cleanup (`cron_cleanup.php`).
+- **CSP-Sandboxed Previews:** `serve_preview.php` serves inline previews with `script-src 'none'`.
 
-### Security & Privacy
-- **Three Protection Modes:**
-  - `0` — Public (link-only access).
-  - `1` — Password-protected (server-side `password_hash` / `password_verify`).
-  - `2` — End-to-End Encrypted (E2EE) using client-side `CryptoJS` encryption before upload.
-- **CSRF Protection:** Session-based CSRF tokens verified with `hash_equals` on upload, text sharing, and chat endpoints.
-- **Rate Limiting:** Database-backed per-IP rate limiting (`rate_limiter.php`) for file uploads (`10 req / 10 min`) and text shares (`20 req / 10 min`).
-- **Cloudflare Turnstile:** Optional bot protection toggleable from the `ayarlar` database table.
-- **IP & Fingerprint Blocking:** Security logging (`security_logs`, `attack_logs`, `yanlis_girisler`), IP bans (`banned_ips`), and fingerprint bans (`banned_users`) via `blocker.php` and `guvenlik.php`.
-- **Maintenance Mode:** Global maintenance toggle (`bakim_modu_aktif`) controlled via `prefix.php` and `maintenance.php` with `god` role bypass.
-- **Security Headers:** `.htaccess` enforces `X-XSS-Protection`, `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Strict-Transport-Security`, and disables directory indexing (`Options -Indexes`).
+### 2. Text & Note Sharing (`index.php`, `share_text.php`, `view.php`)
+- **Quick Pastes & Notes:** Share formatted text/code snippets with short URLs (`/<7-char>mtn`), expiration timers, and view limits.
+- **Three Protection Modes (Files & Texts):**
+  - `0` — Link-only access.
+  - `1` — Password-protected (`password_hash` / `password_verify`).
+  - `2` — Client-side End-to-End Encrypted (E2EE) via `CryptoJS` before upload.
 
-### Built-in Chat (`chat/`)
-- Public and private messaging (`chat_public_messages`, `chat_private_messages`).
-- AES-256-CBC message encryption at rest.
-- Online presence tracking (`chat_online`), user-agent session binding, and IP action logging.
+### 3. Encrypted Chat (`chat/index.php`)
+- **Public & Private Rooms:** Group chat (`chat_public_messages`) and direct encrypted messages (`chat_private_messages`).
+- **Encryption at Rest:** AES-256-CBC message encryption using the server's generated `SECRET_KEY`.
+- **Presence & Abuse Controls:** Online status tracking, user-agent session binding, CSRF verification, and per-IP registration/login rate limiting.
+- **Dual-DB Compatible:** Uses `db_pdo()` with portable SQL compatible with both MySQL and SQLite.
 
-### Administration Panel
-- **Role-Based Access Control (`auth.php`):** Supports `god`, `admin`, and `user` roles with granular `allowed_pages`, `allowed_tables`, `can_edit`, and `can_delete` permissions.
-- **Management Modules:**
-  - `admin.php` / `adminpaneli.php` — Admin authentication (with brute-force lockout & AES-256-CBC credentials) and main dashboard.
-  - `dosya.php` — File & share management.
-  - `kullanicilariyonet.php` & `yetkili_yonetim.php` — User and admin account management.
-  - `mesajlari_yonet.php` & `sohbetadmin.php` — Support tickets (`gelen_mesajlar`) and chat moderation.
-  - `sql_sorgu.php`, `searchalltables.php`, `export_table.php`, `toplusil.php` — Database inspection, search, export, and bulk deletion tools.
-  - `yanlisloginleritut.php` — Failed login monitoring.
+### 4. First-Run Setup Wizard (`install.php` / `/setup`)
+- Automatically intercepts unconfigured installations and guides setup in 4 steps:
+  1. **Environment & Permissions Check** (PHP >= 8.0, `pdo_mysql`, `mysqli`, `pdo_sqlite`, `openssl`, `ZipArchive`, writable paths).
+  2. **Database Selection & Live Connection Test** (**MySQL/MariaDB** `utf8mb4` or **SQLite** WAL mode in protected `data/`).
+  3. **Initial Admin (`god`) Account** with strong `Argon2id`/`bcrypt` hashing.
+  4. **Idempotent Schema Creation, Atomic `config.local.php` Generation & Hard Lock (`.installed.lock`)** — locks `/install.php` and `/setup` with HTTP 403 once completed.
+
+### 5. Administration Panel (`admin.php`, `adminpaneli.php`, `auth.php`)
+- Role-based access control (`god`, `admin`, `user`) with granular page/table/edit/delete permissions.
+- Unified **Dispatch** design system (`assets/niceshare.css`) shared across Setup Wizard, File/Text Sharing, Chat, and Admin Panel.
+- File manager (`dosya.php`), user/admin management (`kullanicilariyonet.php`, `yetkili_yonetim.php`), support messages (`mesajlari_yonet.php`), chat moderation (`sohbetadmin.php`), and security/rate-limit monitoring.
 
 ---
 
-## Tech Stack
+## Requirements
 
-- **Backend:** PHP 8+ (`mysqli`, `PDO`, `openssl`, `ZipArchive`)
-- **Database:** MySQL / MariaDB (`utf8mb4`)
-- **Web Server:** Apache with `mod_rewrite` and `mod_headers`
-- **Frontend:** Vanilla HTML5, CSS3 (`assets/niceshare.css`), JavaScript, Font Awesome 6, CryptoJS 4.1.1, Cloudflare Turnstile
+- **PHP:** 8.0+
+- **Required Extensions:** `PDO`, `openssl`, and at least one database driver (`pdo_mysql` + `mysqli` for MySQL/MariaDB, or `pdo_sqlite` for SQLite)
+- **Recommended Extensions:** `zip` (`ZipArchive` for multi-file uploads), `mbstring`
+- **Web Server:** Apache with `mod_rewrite` and `mod_headers` (or PHP built-in server for local development)
 
 ---
 
-## Project Structure
+## Quick Start
 
-```text
-niceshare/
-├── index.php                  # Main landing page & upload/text sharing UI
-├── upload_file.php            # File upload handler (single, multi-zip, E2EE)
-├── share_text.php             # Text paste handler (public, password, E2EE)
-├── view.php                   # Content viewer, downloader & view-limit archiver
-├── result.php                 # Share link result page
-├── serve_preview.php          # CSP-sandboxed inline file preview endpoint
-├── config.php                 # Database credentials & timezone configuration
-├── database.php               # DB connection, schema bootstrap & cleanup helpers
-├── prefix.php                 # Global bootstrap, settings loader & maintenance gate
-├── auth.php                   # Role-based access control (RBAC) helpers
-├── users.php                  # User registration, login & profile queries
-├── user_settings.php          # User dashboard & account settings
-├── rate_limiter.php           # IP-based rate limiter
-├── cron_cleanup.php           # Scheduled cleanup script for expired items
-├── blocker.php / guvenlik.php # Security checks, IP/fingerprint blocking
-├── admin.php                  # Admin login portal
-├── adminpaneli.php            # Main admin dashboard
-├── dosya.php                  # Admin file manager
-├── chat/
-│   └── index.php              # Encrypted public/private chat application
-├── assets/
-│   └── niceshare.css          # Core stylesheet & theme variables
-├── fotolar/
-│   └── logo.png               # Brand logo
-├── uploads/                   # Uploaded file storage (gitignored)
-└── .htaccess                  # URL rewrites, upload limits & security headers
+### Option A: Local Development Server
+```bash
+chmod +x server.sh
+./server.sh start        # Starts PHP dev server at http://127.0.0.1:8080
+./server.sh status       # Check PID & status
+./server.sh logs         # Tail server logs
+./server.sh stop         # Gracefully stop managed PID
 ```
+Open `http://127.0.0.1:8080` — you will be redirected to `/install.php` to complete setup.
 
----
-
-## Database Schema
-
-`database.php` (`createTables()`) automatically creates all required tables on initialization:
-
-| Category | Tables |
-| :--- | :--- |
-| **Core Sharing** | `files`, `texts`, `ayarlar` |
-| **Users & Auth** | `users`, `admin_hesaplari`, `gelen_mesajlar` |
-| **Chat** | `chat_users`, `chat_public_messages`, `chat_private_messages`, `chat_online`, `chat_ip_logs` |
-| **Security & Logs** | `rate_limits`, `banned_ips`, `banned_users`, `security_logs`, `attack_logs`, `action_logs`, `admin_giris_loglari`, `yanlis_girisler`, `sistem_analiz`, `non_tr_logs`, `non_tr_logs_iki` |
-
----
-
-## Installation & Setup
-
-1. **Requirements:**
-   - PHP 8.0+ with `mysqli`, `pdo_mysql`, `openssl`, `zip`, and `mbstring` extensions enabled.
-   - MySQL 5.7+ or MariaDB 10.3+.
-   - Apache with `mod_rewrite` and `mod_headers` enabled (`AllowOverride All`).
-
-2. **Configure Environment & Database:**
-   Edit `config.php` or set environment variables (`NICESHARE_DB_HOST`, `NICESHARE_DB_USER`, `NICESHARE_DB_PASS`, `NICESHARE_DB_NAME`, `NICESHARE_SECRET_KEY`, `NICESHARE_TURNSTILE_SECRET`).
-
-3. **Initialize Database Tables:**
-   Run `createTables()` from `database.php` once (or import your existing schema) to create all tables and default settings.
-
-4. **Directory Permissions:**
-   Ensure the web server has write permissions to `uploads/` and `archives/`.
-
-5. **Set Up Cron Cleanup (Recommended):**
-   Schedule `cron_cleanup.php` to automatically purge expired files and texts:
+### Option B: Self-Hosting (VPS / Shared Hosting / InfinityFree)
+1. Upload the project files to your web root (`htdocs/` or `public_html/`).
+2. Ensure the web root (for initial `config.local.php` & `.installed.lock`), `uploads/`, and `data/` (if using SQLite) are writable by PHP.
+3. Visit `https://your-domain.com/` — complete the 4-step wizard at `/install.php`.
+   - Alternatively, copy `config.example.php` to `config.local.php`, fill in your database settings, run `db_create_schema()`, and create `.installed.lock`.
+4. *(Optional)* Schedule periodic cleanup of expired files/texts:
    ```cron
    */10 * * * * /usr/bin/php /path/to/niceshare/cron_cleanup.php >/dev/null 2>&1
    ```
 
-6. **Security Hardening (Production):**
-   - Set a strong random `NICESHARE_SECRET_KEY` environment variable (or update `SECRET_KEY` in `config.php`).
-   - Set `php_value display_errors Off` in `.htaccess` for production deployments.
+### Option C: Automatic FTP/FTPS Deploy via GitHub Actions
+`.github/workflows/deploy-infinityfree.yml` syncs pushes on `main` using `lftp` while preserving server-side `config.local.php`, `.installed.lock`, `data/`, `uploads/`, and `archives/`. Configure these Repository Secrets: `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`, and `FTP_SERVER_DIR`.
+
+---
+
+## Security Notes for Self-Hosters
+
+- **Protected Files:** `.htaccess` denies direct HTTP access to dotfiles, `config.local.php`, `.installed.lock`, `*.sqlite*`, `*.db`, `data/`, and blocks PHP execution inside `uploads/`.
+- **Upload Filtering:** `upload_file.php` rejects executable script extensions (`php`, `phtml`, `phar`, `htaccess`, `sh`, etc.) and sanitizes download headers (`Content-Disposition`).
+- **Never Commit Secrets:** `config.local.php`, `.installed.lock`, `data/`, `uploads/*`, `.server.pid`, and `.server.log` are ignored via `.gitignore`.
+- **Shared Hosting Limits:** Free hosts like InfinityFree typically enforce a 10 MB per-file limit and do not provide OS cron jobs; configure accordingly.

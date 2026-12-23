@@ -249,6 +249,158 @@ main,
   padding: 22px 14px 9px;
   font-size: 15px;
 }
+
+/* ---------- Shared UI Primitives (Wizard · App · Admin) ---------- */
+:focus-visible{
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+.mono-num{
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.btn:disabled{
+  opacity: .5;
+  cursor: not-allowed;
+  filter: none;
+}
+
+/* Badges */
+.badge{
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-2);
+  color: var(--text-dim);
+}
+.badge-ok{
+  color: var(--ok);
+  border-color: color-mix(in srgb, var(--ok) 40%, transparent);
+  background: color-mix(in srgb, var(--ok) 12%, transparent);
+}
+.badge-warn{
+  color: var(--brass-hi);
+  border-color: color-mix(in srgb, var(--brass) 40%, transparent);
+  background: color-mix(in srgb, var(--brass) 12%, transparent);
+}
+.badge-err{
+  color: var(--seal-hi);
+  border-color: color-mix(in srgb, var(--seal) 40%, transparent);
+  background: color-mix(in srgb, var(--seal) 12%, transparent);
+}
+.badge-muted{
+  color: var(--text-dim);
+}
+
+/* Alerts */
+.alert{
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  margin-bottom: 18px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-2);
+}
+.alert-ok{
+  color: var(--ok);
+  border-color: color-mix(in srgb, var(--ok) 35%, transparent);
+  background: color-mix(in srgb, var(--ok) 11%, transparent);
+}
+.alert-warn{
+  color: var(--brass-hi);
+  border-color: color-mix(in srgb, var(--brass) 35%, transparent);
+  background: color-mix(in srgb, var(--brass) 11%, transparent);
+}
+.alert-err{
+  color: var(--seal-hi);
+  border-color: color-mix(in srgb, var(--seal) 35%, transparent);
+  background: color-mix(in srgb, var(--seal) 11%, transparent);
+}
+
+/* Stepper */
+.stepper{
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0;
+  margin: 0 0 20px;
+}
+.step-item{
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-dim);
+}
+.step-item .step-num{
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-dim);
+}
+.step-item.active{
+  border-color: var(--brass);
+  color: var(--text);
+}
+.step-item.active .step-num{
+  color: var(--brass);
+}
+.step-item.done{
+  border-color: color-mix(in srgb, var(--ok) 40%, transparent);
+  color: var(--ok);
+}
+.step-item.done .step-num{
+  color: var(--ok);
+}
+@media (max-width: 640px){
+  .stepper{ grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Shared Data Tables */
+.table-wrap{
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.data-table{
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.data-table th, .data-table td{
+  padding: 11px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.data-table th{
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  color: var(--text-dim);
+  background: var(--surface-2);
+}
+.data-table tr:last-child td{
+  border-bottom: none;
+}
+}
 .field-float label{
   position: absolute;
   left: 15px;

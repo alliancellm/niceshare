@@ -158,16 +158,17 @@ if (isset($_POST["submit"])) {
                 exit;
             }
 
-            if (strtolower(pathinfo($fileName, PATHINFO_EXTENSION)) === 'php') {
-                header("Location: eror.php?msg=yakalandin");
-                exit;
-            }
-            
+            $blockedExtensions = ['php', 'phtml', 'php3', 'php4', 'php5', 'php7', 'php8', 'phar', 'htaccess', 'shtml', 'cgi', 'pl', 'jsp', 'asp', 'aspx', 'sh', 'bat', 'exe'];
             $fileExtension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
             if ($fileExtension === 'enc') {
                 $parts = explode('.', $fileName);
-                if(count($parts) > 2) $fileExtension = strtolower($parts[count($parts)-2]);
+                if (count($parts) > 2) $fileExtension = strtolower($parts[count($parts) - 2]);
                 else $fileExtension = 'txt';
+            }
+            $fileExtension = preg_replace('/[^a-z0-9]/', '', $fileExtension);
+            if ($fileExtension === '' || in_array($fileExtension, $blockedExtensions, true)) {
+                header("Location: error.php?msg=Bu dosya türü güvenlik nedeniyle engellenmiştir.");
+                exit;
             }
 
             $newFileName = $uniqueID . "." . $fileExtension . ($protectionStatus == 2 ? ".enc" : "");

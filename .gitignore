@@ -6,3 +6,11 @@ archives/
 obs_files/
 uploads/*
 !uploads/.gitkeep
+!uploads/.htaccess
+.server.pid
+.server.log
+config.local.php
+.installed.lock
+data/
+.env
+.env.*

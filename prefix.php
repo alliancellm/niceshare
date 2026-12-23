@@ -5,7 +5,10 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 ob_start();
 
-require_once "database.php";
+require_once __DIR__ . "/database.php";
+
+// İlk açılış kurulum kontrolü (kurulu değilse /install.php'ye yönlendir)
+requireInstalled();
 
 // 2. VERİTABANI BAĞLANTISI VE AYARLARIN ÇEKİLMESİ
 $ayarlar = [];

@@ -26,21 +26,41 @@ function archiveContent($db, $type, $id, $info) {
 }
 
 if (isset($_GET['ajax_count']) && isset($_GET['type']) && isset($_GET['id'])) {
-    $type = $_GET['type'];
-    $id = $_GET['id'];
+    $type = (string)$_GET['type'];
+    $id = (string)$_GET['id'];
+    if (!preg_match('/^[a-zA-Z0-9]+$/', $id)) {
+        http_response_code(400);
+        exit;
+    }
     $db = connectToDatabase();
     if ($type === 'text') {
-        $db->query("UPDATE texts SET view_count = view_count + 1 WHERE text_id = '" . $db->real_escape_string($id) . "'");
-        $res = $db->query("SELECT * FROM texts WHERE text_id = '" . $db->real_escape_string($id) . "'");
-        if($info = $res->fetch_assoc()) {
-            if($info['view_limit'] > 0 && $info['view_count'] >= $info['view_limit']) archiveContent($db, 'text', $id, $info);
+        $upd = $db->prepare("UPDATE texts SET view_count = view_count + 1 WHERE text_id = ?");
+        $upd->bind_param("s", $id);
+        $upd->execute();
+        $upd->close();
+
+        $sel = $db->prepare("SELECT * FROM texts WHERE text_id = ?");
+        $sel->bind_param("s", $id);
+        $sel->execute();
+        $res = $sel->get_result();
+        if ($info = $res->fetch_assoc()) {
+            if ($info['view_limit'] > 0 && $info['view_count'] >= $info['view_limit']) archiveContent($db, 'text', $id, $info);
         }
+        $sel->close();
     } elseif ($type === 'file') {
-        $db->query("UPDATE files SET download_count = download_count + 1 WHERE file_id = '" . $db->real_escape_string($id) . "'");
-        $res = $db->query("SELECT * FROM files WHERE file_id = '" . $db->real_escape_string($id) . "'");
-        if($info = $res->fetch_assoc()) {
-            if($info['view_limit'] > 0 && $info['download_count'] >= $info['view_limit']) archiveContent($db, 'file', $id, $info);
+        $upd = $db->prepare("UPDATE files SET download_count = download_count + 1 WHERE file_id = ?");
+        $upd->bind_param("s", $id);
+        $upd->execute();
+        $upd->close();
+
+        $sel = $db->prepare("SELECT * FROM files WHERE file_id = ?");
+        $sel->bind_param("s", $id);
+        $sel->execute();
+        $res = $sel->get_result();
+        if ($info = $res->fetch_assoc()) {
+            if ($info['view_limit'] > 0 && $info['download_count'] >= $info['view_limit']) archiveContent($db, 'file', $id, $info);
         }
+        $sel->close();
     }
     $db->close();
     exit;
@@ -143,7 +163,11 @@ if ($contentType === 'file' && isset($_GET['download']) && (!$isProtected || $pa
     if (file_exists($filePath)) {
         header("Content-Description: File Transfer");
         header("Content-Type: application/octet-stream"); 
-        header("Content-Disposition: attachment; filename=" . $contentInfo["original_name"] . "");
+        $safeDownloadName = basename(str_replace(["\r", "\n", '"'], '', (string)$contentInfo["original_name"]));
+        if ($safeDownloadName === '') {
+            $safeDownloadName = $contentID;
+        }
+        header('Content-Disposition: attachment; filename="' . $safeDownloadName . '"');
         header("Expires: 0");
         header("Cache-Control: must-revalidate");
         header("Pragma: public");

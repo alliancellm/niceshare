@@ -112,11 +112,15 @@ if ($current_time - $security_data["first_attempt"] > $attempt_window) {
     $security_data["locked_until"] = 0;
     $is_locked = false;
 }
-$hashed_password =
-    '$2y$12$YiQOrVfImH2o8TJSWf7wienRKopAnj22i0UjCuLSI4X1c37HxoA3q';
+if (empty($_SESSION["admin_csrf_token"])) {
+    $_SESSION["admin_csrf_token"] = bin2hex(random_bytes(32));
+}
 
 if ($_SERVER["REQUEST_METHOD"] == "POST") {
-    if ($is_locked) {
+    $posted_csrf = (string)($_POST["csrf_token"] ?? "");
+    if ($posted_csrf === "" || !hash_equals($_SESSION["admin_csrf_token"], $posted_csrf)) {
+        $error_message = "Güvenlik doğrulaması (CSRF) başarısız. Lütfen tekrar deneyin.";
+    } elseif ($is_locked) {
         $remaining_time = ceil(
             ($security_data["locked_until"] - $current_time) / 60,
         );
@@ -124,95 +128,78 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     } else {
         $entered_username = isset($_POST["username"])
             ? trim($_POST["username"])
-            : null;
-        $entered_password = isset($_POST["password"]) ? $_POST["password"] : "";
+            : "";
+        $entered_password = isset($_POST["password"]) ? (string)$_POST["password"] : "";
         $login_successful = false;
 
-        if (
-            $entered_username === "admin" &&
-            password_verify($entered_password, $hashed_password)
-        ) {
-            $_SESSION["user_role"] = "god";
-            $_SESSION["username"] = "admin";
-            $_SESSION["allowed_pages"] = ["ALL"];
-            $_SESSION["allowed_tables"] = ["ALL"];
-            $_SESSION["can_edit"] = 1;
-            $_SESSION["can_delete"] = 1;
-            $_SESSION["show_welcome_animation"] = true;
-            basariliGirisKaydet($conn, "Geliştirici", "god", $client_ip);
-            $login_successful = true;
-            header("Location: adminpaneli.php");
-            exit();
-        } else {
-            $stmt = $conn->prepare(
-                "SELECT password_aes, role, allowed_pages, allowed_tables, can_edit, can_delete FROM admin_hesaplari WHERE username = ?",
-            );
-            if ($stmt) {
-                $stmt->bind_param("s", $entered_username);
-                $stmt->execute();
-                $stmt->store_result();
-                if ($stmt->num_rows > 0) {
-                    $stmt->bind_result(
-                        $db_pass_aes,
-                        $db_role,
-                        $db_pages,
-                        $db_tables,
-                        $db_can_edit,
-                        $db_can_delete,
-                    );
-                    $stmt->fetch();
-                    $decrypted_password = aes_decrypt($db_pass_aes);
-                    if ($entered_password === $decrypted_password) {
-                        $_SESSION["user_role"] = $db_role;
-                        $_SESSION["username"] = $entered_username;
-                        $_SESSION["allowed_pages"] =
-                            json_decode($db_pages, true) ?? [];
-                        $_SESSION["allowed_tables"] =
-                            json_decode($db_tables, true) ?? [];
-                        $_SESSION["can_edit"] = $db_can_edit;
-                        $_SESSION["can_delete"] = $db_can_delete;
-                        $_SESSION["show_welcome_animation"] = true;
-                        basariliGirisKaydet(
-                            $conn,
-                            $entered_username,
-                            $db_role,
-                            $client_ip,
-                        );
-                        $login_successful = true;
-                        header("Location: adminpaneli.php");
-                        exit();
-                    }
+        $stmt = $conn->prepare(
+            "SELECT password_aes, role, allowed_pages, allowed_tables, can_edit, can_delete FROM admin_hesaplari WHERE username = ?",
+        );
+        if ($stmt) {
+            $stmt->bind_param("s", $entered_username);
+            $stmt->execute();
+            $stmt->store_result();
+            if ($stmt->num_rows > 0) {
+                $stmt->bind_result(
+                    $db_pass_stored,
+                    $db_role,
+                    $db_pages,
+                    $db_tables,
+                    $db_can_edit,
+                    $db_can_delete,
+                );
+                $stmt->fetch();
+
+                // Verify modern password_hash (Argon2id/bcrypt) first, then legacy AES fallback
+                $isValidPass = false;
+                if (str_starts_with((string)$db_pass_stored, '$2y$') || str_starts_with((string)$db_pass_stored, '$argon2')) {
+                    $isValidPass = password_verify($entered_password, (string)$db_pass_stored);
+                } else {
+                    $decrypted_password = aes_decrypt((string)$db_pass_stored);
+                    $isValidPass = ($decrypted_password !== false && hash_equals($decrypted_password, $entered_password));
                 }
-                $stmt->close();
+
+                if ($isValidPass) {
+                    session_regenerate_id(true);
+                    $_SESSION["admin_logged_in"] = true;
+                    $_SESSION["user_role"] = $db_role;
+                    $_SESSION["username"] = $entered_username;
+                    $_SESSION["allowed_pages"] = json_decode((string)$db_pages, true) ?? [];
+                    $_SESSION["allowed_tables"] = json_decode((string)$db_tables, true) ?? [];
+                    $_SESSION["can_edit"] = $db_can_edit;
+                    $_SESSION["can_delete"] = $db_can_delete;
+                    $_SESSION["show_welcome_animation"] = true;
+                    basariliGirisKaydet($conn, $entered_username, $db_role, $client_ip);
+                    $login_successful = true;
+                    $stmt->close();
+                    header("Location: adminpaneli.php");
+                    exit();
+                }
             }
+            $stmt->close();
         }
 
         if (!$login_successful) {
-            if (!empty($entered_password)) {
+            if ($entered_username !== "") {
+                $redacted = "[REDACTED]";
                 $stmt = $conn->prepare(
                     "INSERT INTO yanlis_girisler (girilen_username, girilen_password, ip_adresi) VALUES (?, ?, ?)",
                 );
-                $stmt->bind_param(
-                    "sss",
-                    $entered_username,
-                    $entered_password,
-                    $client_ip,
-                );
-                $stmt->execute();
-                $stmt->close();
+                if ($stmt) {
+                    $stmt->bind_param("sss", $entered_username, $redacted, $client_ip);
+                    $stmt->execute();
+                    $stmt->close();
+                }
                 $security_data["attempts"]++;
                 $security_data["last_attempt"] = $current_time;
                 if ($security_data["attempts"] == 1) {
                     $security_data["first_attempt"] = $current_time;
                 }
                 if ($security_data["attempts"] >= $max_attempts) {
-                    $security_data["locked_until"] =
-                        $current_time + $lockout_time;
-                    $error_message =
-                        "Çok fazla hatalı deneme. IP adresiniz 15 dakika engellenmiştir.";
+                    $security_data["locked_until"] = $current_time + $lockout_time;
+                    $error_message = "Çok fazla hatalı deneme. IP adresiniz 15 dakika engellenmiştir.";
                 } else {
-                    $remaining_attempts =
-                        $max_attempts - $security_data["attempts"];
+                    $remaining_attempts = $max_attempts - $security_data["attempts"];
                     $error_message = "Hatalı kimlik bilgisi. Kalan deneme: {$remaining_attempts}";
                 }
             }
@@ -285,23 +272,23 @@ if (
 
     <main class="container">
         <div class="admin-wrap">
-            <div class="panel admin-panel">
+            <div class="ticket admin-panel">
                 <div style="text-align:center; margin-bottom:28px;">
-                    <h2 style="font-family:var(--font-body); font-weight:800; font-size:22px;">Yetkili Girişi</h2>
-                    <p class="panel-hint" style="margin-top:4px;">Sistem erişimi kayıt altına alınmaktadır.</p>
+                    <span class="eyebrow">Yönetim Erişimi</span>
+                    <h2 style="font-family:var(--font-display); font-weight:600; font-size:26px; margin-top:10px;">Yetkili Girişi</h2>
+                    <p class="panel-hint" style="margin-top:6px; color:var(--text-dim); font-size:13px;">Sistem erişimi kayıt altına alınmaktadır.</p>
                 </div>
 
                 <?php if (!empty($error_message)): ?>
-                    <div style="background:color-mix(in srgb, var(--seal) 12%, transparent); color:var(--seal); border:1px solid color-mix(in srgb, var(--seal) 30%, transparent); border-radius:var(--radius-sm); padding:12px; margin-bottom:20px; font-size:13px; font-weight:600; text-align:center; display:flex; gap:8px; justify-content:center; align-items:center;">
-                        <i class="fas fa-exclamation-triangle"></i> <span><?php echo htmlspecialchars(
-                            $error_message,
-                        ); ?></span>
+                    <div class="alert alert-err" role="alert">
+                        <i class="fas fa-exclamation-triangle"></i> <span><?php echo htmlspecialchars($error_message, ENT_QUOTES, 'UTF-8'); ?></span>
                     </div>
                 <?php endif; ?>
 
                 <form method="POST" action="" autocomplete="off" style="display:flex; flex-direction:column; gap:18px;">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['admin_csrf_token'], ENT_QUOTES, 'UTF-8') ?>" />
                     <div class="field-float">
-                        <input class="input" type="text" name="username" id="f-username" placeholder=" " required minlength="3" maxlength="15" autocomplete="off">
+                        <input class="input" type="text" name="username" id="f-username" placeholder=" " required minlength="3" maxlength="50" autocomplete="off">
                         <label for="f-username">kullanıcı adı</label>
                     </div>
                     <div class="field-float">

@@ -1,26 +1,14 @@
 <?php
 
 require "../prefix.php";
-require "../config.php";
-
-$host = DB_HOST;
-$db = DB_NAME;
-$user = DB_USER;
-$pass = DB_PASS;
+require_once "../config.php";
+require_once "../db.php";
 
 try {
-    $pdo = new PDO(
-        "mysql:host=$host;dbname=$db;charset=utf8mb4",
-        $user,
-        $pass,
-        [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_EMULATE_PREPARES => false,
-        ],
-    );
-} catch (PDOException $e) {
-    die("DB Error: " . $e->getMessage());
+    $pdo = db_pdo();
+} catch (Throwable $e) {
+    http_response_code(503);
+    die("Veritabanı bağlantısı kurulamadı.");
 }
 
 function get_ip()
@@ -135,10 +123,11 @@ if (isset($_GET["api"])) {
         }
 
         if ($action === "register") {
+            $tenMinAgo = date("Y-m-d H:i:s", time() - 600);
             $stmt = $pdo->prepare(
-                "SELECT COUNT(*) FROM chat_ip_logs WHERE ip_address = ? AND action_type = 'register' AND created_at > DATE_SUB(NOW(), INTERVAL 10 MINUTE)",
+                "SELECT COUNT(*) FROM chat_ip_logs WHERE ip_address = ? AND action_type = 'register' AND created_at > ?",
             );
-            $stmt->execute([$ip]);
+            $stmt->execute([$ip, $tenMinAgo]);
             if ($stmt->fetchColumn() >= 5) {
                 exit(
                     json_encode(["status" => "error", "msg" => "Limit aşıldı"])
@@ -172,10 +161,11 @@ if (isset($_GET["api"])) {
         }
 
         if ($action === "login") {
+            $fifteenMinAgo = date("Y-m-d H:i:s", time() - 900);
             $stmt = $pdo->prepare(
-                "SELECT COUNT(*) FROM chat_ip_logs WHERE ip_address = ? AND action_type = 'failed_login' AND created_at > DATE_SUB(NOW(), INTERVAL 15 MINUTE)",
+                "SELECT COUNT(*) FROM chat_ip_logs WHERE ip_address = ? AND action_type = 'failed_login' AND created_at > ?",
             );
-            $stmt->execute([$ip]);
+            $stmt->execute([$ip, $fifteenMinAgo]);
             if ($stmt->fetchColumn() >= 5) {
                 exit(
                     json_encode(["status" => "error", "msg" => "Limit aşıldı"])
@@ -243,14 +233,16 @@ if (isset($_GET["api"])) {
         $chat_user_id = (int) ($raw["chat_user_id"] ?? 0);
         $last_msg_id = (int) ($raw["last_msg_id"] ?? 0);
 
+        $nowStr = date("Y-m-d H:i:s");
+        $onlineThreshold = date("Y-m-d H:i:s", time() - 10);
         $pdo->prepare(
-            "UPDATE chat_users SET last_seen = NOW() WHERE id = ?",
-        )->execute([$user_id]);
+            "UPDATE chat_users SET last_seen = ? WHERE id = ?",
+        )->execute([$nowStr, $user_id]);
 
         $stmt = $pdo->prepare(
-            "SELECT id, username, IF(last_seen > DATE_SUB(NOW(), INTERVAL 10 SECOND), 1, 0) as is_online FROM chat_users WHERE id != ? ORDER BY is_online DESC, username ASC",
+            "SELECT id, username, CASE WHEN last_seen > ? THEN 1 ELSE 0 END AS is_online FROM chat_users WHERE id != ? ORDER BY is_online DESC, username ASC",
         );
-        $stmt->execute([$user_id]);
+        $stmt->execute([$onlineThreshold, $user_id]);
         $users = $stmt->fetchAll();
 
         $messages = [];

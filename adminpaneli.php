@@ -580,81 +580,13 @@ if ($conn) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Yönetim Paneli</title>
+    <title>Yönetim Paneli — NiceShare</title>
+    <link rel="stylesheet" href="/assets/niceshare.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Exo+2:wght@800&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/png" href="/fotolar/logo.png">
 
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Public+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
-
-        :root{
-          /* Marka / vurgu — tema bağımsız */
-          --brass:#c68a3d;
-          --brass-hi:#e7ab5f;
-          --seal:#a13f34;
-          --seal-hi:#c65648;
-          --ok:#6f9c76;
-
-          /* Radius */
-          --radius:16px;
-          --radius-sm:10px;
-
-          /* Tipografi */
-          --font-display:'Fraunces', ui-serif, Georgia, serif;
-          --font-body:'Public Sans', ui-sans-serif, system-ui, sans-serif;
-          --font-mono:'JetBrains Mono', ui-monospace, monospace;
-        }
-
-        html.dark{
-          --bg:#0f131a;
-          --bg-2:#0b0e13;
-          --surface:#171d26;
-          --surface-2:#1e2530;
-          --text:#efe8d6;
-          --text-dim:#9c9686;
-          --line:rgba(239,232,214,0.12);
-          --line-strong:rgba(239,232,214,0.22);
-          --shadow:0 18px 40px -18px rgba(0,0,0,0.65);
-        }
-
-        html.light{
-          --bg:#f3efe4;
-          --bg-2:#eae4d3;
-          --surface:#fffdf8;
-          --surface-2:#f7f2e6;
-          --text:#181410;
-          --text-dim:#6f6a5b;
-          --line:rgba(24,20,16,0.12);
-          --line-strong:rgba(24,20,16,0.22);
-          --shadow:0 18px 40px -18px rgba(24,20,16,0.25);
-        }
-        /* Ticket kart — sistemin imza bileşeni */
-        .ticket{
-          background: var(--surface);
-          border: 1px solid var(--line);
-          border-radius: var(--radius);
-          box-shadow: var(--shadow);
-        }
-
-        /* Eyebrow etiket */
-        .eyebrow{
-          display:inline-flex; align-items:center; gap:8px;
-          font-family:var(--font-mono); font-size:11px; letter-spacing:.14em;
-          text-transform:uppercase; color:var(--brass); font-weight:600;
-        }
-        .eyebrow::before{ content:''; width:14px; height:1px; background:var(--brass); }
-
-        /* Birincil buton */
-        .btn-brass{
-          font-family:var(--font-body); font-weight:700; font-size:13px;
-          background:var(--brass); color:#1a1206;
-          border-radius:999px; padding:10px 18px; border:none; cursor:pointer;
-          transition:transform .12s ease, filter .15s ease;
-        }
-        .btn-brass:hover{ filter:brightness(1.08); }
-        .btn-brass:active{ transform:scale(.97); }
+        /* Admin-specific overrides using shared Dispatch tokens from /assets/niceshare.css */
 
         /* Input */
         .input{

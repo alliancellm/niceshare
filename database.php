@@ -1,20 +1,29 @@
 <?php
 header('Content-Type: text/html; charset=utf-8');
 
-if (file_exists("config.php")) {
-    require_once "config.php";
+if (file_exists(__DIR__ . "/config.php")) {
+    require_once __DIR__ . "/config.php";
 }
+require_once __DIR__ . "/db.php";
 
 function connectToDatabase() {
+    $driver = defined('DB_DRIVER') ? strtolower((string)DB_DRIVER) : 'mysql';
+
+    if ($driver === 'sqlite') {
+        $pdo = db_pdo();
+        return new NiceShareDB($pdo, 'sqlite');
+    }
+
     $host = defined('DB_HOST') ? DB_HOST : 'localhost';
+    $port = defined('DB_PORT') ? (int)DB_PORT : 3306;
     $user = defined('DB_USER') ? DB_USER : '';
     $pass = defined('DB_PASS') ? DB_PASS : '';
     $name = defined('DB_NAME') ? DB_NAME : 'niceshare';
 
-    $connection = new mysqli($host, $user, $pass, $name);
+    $connection = new mysqli($host, $user, $pass, $name, $port);
     
     if ($connection->connect_error) {
-        die("Connection failed: " . $connection->connect_error);
+        die("Veritabanı bağlantısı kurulamadı.");
     }
     
     if (!$connection->set_charset("utf8mb4")) {
