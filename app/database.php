@@ -288,6 +288,3 @@ function cleanExpiredItems() {
     
     $conn->close();
 }
-
-createTables();
-?>
