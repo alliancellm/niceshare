@@ -116,3 +116,7 @@ Open `http://127.0.0.1:8080` — you will be redirected to `/install.php` to com
 - **Upload Filtering:** `upload_file.php` rejects executable script extensions (`php`, `phtml`, `phar`, `htaccess`, `sh`, etc.) and sanitizes download headers (`Content-Disposition`).
 - **Never Commit Secrets:** `config.local.php`, `.installed.lock`, `data/`, `uploads/*`, `.server.pid`, and `.server.log` are ignored via `.gitignore`.
 - **Shared Hosting Limits:** Free hosts like InfinityFree typically enforce a 10 MB per-file limit and do not provide OS cron jobs; configure accordingly.
+
+---
+
+*Self-hosted PHP application — File Sharing, Text Sharing & Encrypted Chat.*
