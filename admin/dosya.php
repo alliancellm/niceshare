@@ -4,7 +4,7 @@ header("Content-Type: text/html; charset=utf-8");
 
 require_once __DIR__ . '/../app/bootstrap.php';
 require_once __DIR__ . '/../app/auth.php';
-check_access(["admin", "god"]);
+check_access(["admin"]);
 
 if (isset($_GET["logout"])) {
     session_unset();
@@ -797,6 +797,8 @@ if ($is_ajax) {
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Exo+2:wght@800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.15/codemirror.min.css">
     <style>
+        table a, .file-name a { color: var(--text, #efe8d6); text-decoration: none; font-weight: 600; }
+        table a:hover, .file-name a:hover { color: var(--brass, #c68a3d); }
         @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Public+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
         :root{
@@ -971,7 +973,7 @@ if ($is_ajax) {
                         <span style="font-size: 0.85rem; font-weight: 700; color: var(--text);"><?php echo htmlspecialchars(
                             strtoupper($username),
                         ); ?></span>
-                        <span style="font-size: 0.7rem; font-weight: 600; color: var(--brass);"><?php echo $is_god
+                        <span style="font-size: 0.7rem; font-weight: 600; color: var(--brass);"><?php echo $is_superadmin
                             ? "GELİŞTİRİCİ"
                             : "YETKİLİ"; ?></span>
                     </div>

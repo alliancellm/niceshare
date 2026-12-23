@@ -384,6 +384,18 @@ function db_create_schema(PDO $pdo, string $driver, string $prefix = ''): void
             u VARCHAR(50) NOT NULL UNIQUE,
             a INT NOT NULL
         ){$suffix}",
+
+        "CREATE TABLE IF NOT EXISTS `{$p}non_tr_logs` (
+            id {$pk},
+            ip_text VARCHAR(45) DEFAULT NULL,
+            detected_country VARCHAR(100) DEFAULT NULL,
+            user_agent TEXT DEFAULT NULL,
+            note TEXT DEFAULT NULL,
+            js_fingerprint VARCHAR(255) DEFAULT NULL,
+            js_raw {$longtext} DEFAULT NULL,
+            headers TEXT DEFAULT NULL,
+            created_at {$timestamp} DEFAULT CURRENT_TIMESTAMP
+        ){$suffix}",
     ];
 
     foreach ($tables as $sql) {
@@ -394,7 +406,7 @@ function db_create_schema(PDO $pdo, string $driver, string $prefix = ''): void
     $defaults = [
         ['gelismis_guvenlik', '1'],
         ['bakim_modu_aktif', '0'],
-        ['cloudflare_turnstile_enabled', '0'],
+        ['only_tr', '0'],
         ['site_name', 'NiceShare'],
         ['site_lang', 'tr'],
         ['max_upload_mb', '10'],

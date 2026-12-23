@@ -14,8 +14,8 @@ if (!isset($_SESSION['admin_logged_in']) || $_SESSION['admin_logged_in'] !== tru
     exit;
 }
 
-$is_god = ($_SESSION["user_role"] === "developer");
-$can_edit = $is_god || (isset($_SESSION["can_edit"]) && $_SESSION["can_edit"] == 1);
+$is_superadmin = ((!empty($is_superadmin)));
+$can_edit = $is_superadmin || (isset($_SESSION["can_edit"]) && $_SESSION["can_edit"] == 1);
 
 if (!$can_edit) {
     header('HTTP/1.1 403 Forbidden');

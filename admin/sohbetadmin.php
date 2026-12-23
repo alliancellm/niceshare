@@ -4,7 +4,7 @@ session_start();
 
 require_once __DIR__ . '/../config.php';
 require_once __DIR__ . '/../app/auth.php';
-check_access(["admin", "god"]);
+check_access(["admin"]);
 require_once __DIR__ . '/../app/database.php';
 $pdo = connectToDatabase();
 
@@ -305,7 +305,7 @@ $ip_logs = $pdo->query("SELECT * FROM chat_ip_logs ORDER BY id DESC LIMIT 50")->
                     <path class="line line-bottom" d="M 20,70.999954 H 80.000231 C 80.000231,70.999954 94.498839,71.182648 94.532987,33.288669 94.543142,22.019327 90.966081,18.329754 85.259173,18.331003 79.552261,18.332249 75.000211,25.000058 75.000211,25.000058 L 25.000021,74.999942" />
                 </svg>
             </button>
-            <h2 id="page-title">Kullanıcı Yönetimi</h2>
+            <h2 id="page-title">Sohbet Kontrol</h2>
             <div style="display: flex; align-items: center; gap: 1rem;">
                 <button id="theme-toggle" class="theme-toggle-btn" title="Temayı Değiştir">
                     <i class="fas fa-moon"></i><i class="fas fa-sun"></i>

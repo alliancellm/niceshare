@@ -5,7 +5,7 @@ require __DIR__ . '/../app/bootstrap.php';
 
 //1. yetki kontrolu
 require __DIR__ . '/../app/auth.php';
-check_access(["admin", "god"]);
+check_access(["admin"]);
 
 require_once __DIR__ . '/../config.php';
 
@@ -75,6 +75,71 @@ if (!$conn || $conn->connect_error) {
 }
 $conn->set_charset("utf8mb4");
 
+if (empty($_SESSION["admin_panel_csrf"])) {
+    $_SESSION["admin_panel_csrf"] = bin2hex(random_bytes(32));
+}
+
+// FABRİKA AYARLARINA SIFIRLAMA (Sadece Süper Yönetici + CSRF + SIFIRLA onayı)
+if (
+    $_SERVER["REQUEST_METHOD"] === "POST" &&
+    isset($_POST["action"]) &&
+    $_POST["action"] === "factory_reset"
+) {
+    header("Content-Type: application/json; charset=utf-8");
+    $csrf = (string)($_POST["csrf_token"] ?? "");
+    $confirm = strtoupper(trim((string)($_POST["confirm_text"] ?? "")));
+    if (empty($is_superadmin)) {
+        http_response_code(403);
+        echo json_encode(["success" => false, "message" => "Bu işlem için süper yönetici yetkisi gerekir."]);
+        exit();
+    }
+    if ($csrf === "" || !hash_equals($_SESSION["admin_panel_csrf"], $csrf)) {
+        http_response_code(403);
+        echo json_encode(["success" => false, "message" => "CSRF doğrulaması başarısız."]);
+        exit();
+    }
+    if ($confirm !== "SIFIRLA") {
+        echo json_encode(["success" => false, "message" => "Onay için SIFIRLA yazmanız gerekir."]);
+        exit();
+    }
+
+    if ($conn) {
+        $conn->close();
+    }
+
+    // Remove local config & install lock
+    if (is_file(NICESHARE_LOCAL_CONFIG)) {
+        @unlink(NICESHARE_LOCAL_CONFIG);
+    }
+    if (is_file(NICESHARE_LOCK_FILE)) {
+        @unlink(NICESHARE_LOCK_FILE);
+    }
+    // Remove SQLite database files inside data/ (preserve .htaccess)
+    if (is_dir(NICESHARE_DATA_DIR)) {
+        foreach (glob(NICESHARE_DATA_DIR . "/*.{sqlite,sqlite3,sqlite-wal,sqlite-shm,db}", GLOB_BRACE) ?: [] as $sf) {
+            @unlink($sf);
+        }
+    }
+    // Remove uploaded files inside uploads/ (preserve .htaccess and .gitkeep)
+    $upDir = NICESHARE_ROOT . "/uploads";
+    if (is_dir($upDir)) {
+        foreach (scandir($upDir) ?: [] as $entry) {
+            if ($entry === "." || $entry === ".." || $entry === ".htaccess" || $entry === ".gitkeep") {
+                continue;
+            }
+            $fp = $upDir . "/" . $entry;
+            if (is_file($fp)) {
+                @unlink($fp);
+            }
+        }
+    }
+
+    session_unset();
+    session_destroy();
+    echo json_encode(["success" => true, "redirect" => "/install.php"]);
+    exit();
+}
+
 // Ayarları Güncelleme (SADECE DÜZENLEME YETKİSİ OLANLAR YAPABİLİR)
 if (
     $conn &&
@@ -87,14 +152,22 @@ if (
         $yeni_durum = $_POST["setting_status"] === "true" ? "1" : "0";
 
         if (
-            $ayar_anahtari === "cloudflare_turnstile_enabled" ||
             $ayar_anahtari === "bakim_modu_aktif" ||
             $ayar_anahtari === "only_tr"
         ) {
-            $guncelle_sorgusu = $conn->prepare(
-                "UPDATE ayarlar SET ayar_degeri = ? WHERE ayar_anahtari = ?",
-            );
-            $guncelle_sorgusu->bind_param("ss", $yeni_durum, $ayar_anahtari);
+            $chk = $conn->prepare("SELECT ayar_anahtari FROM ayarlar WHERE ayar_anahtari = ?");
+            $chk->bind_param("s", $ayar_anahtari);
+            $chk->execute();
+            $rowExists = $chk->get_result()->num_rows > 0;
+            $chk->close();
+
+            if ($rowExists) {
+                $guncelle_sorgusu = $conn->prepare("UPDATE ayarlar SET ayar_degeri = ? WHERE ayar_anahtari = ?");
+                $guncelle_sorgusu->bind_param("ss", $yeni_durum, $ayar_anahtari);
+            } else {
+                $guncelle_sorgusu = $conn->prepare("INSERT INTO ayarlar (ayar_anahtari, ayar_degeri) VALUES (?, ?)");
+                $guncelle_sorgusu->bind_param("ss", $ayar_anahtari, $yeni_durum);
+            }
             if ($guncelle_sorgusu->execute()) {
                 echo json_encode(["success" => true]);
             } else {
@@ -257,7 +330,7 @@ if ($conn) {
         $ayarlar_tablosu_var_mi = true;
         try {
             $ayar_sorgusu = $conn->query(
-                "SELECT ayar_anahtari, ayar_degeri FROM ayarlar WHERE ayar_anahtari IN ('bakim_modu_aktif', 'cloudflare_turnstile_enabled', 'only_tr')",
+                "SELECT ayar_anahtari, ayar_degeri FROM ayarlar WHERE ayar_anahtari IN ('bakim_modu_aktif', 'only_tr')",
             );
             if ($ayar_sorgusu) {
                 while ($satir = $ayar_sorgusu->fetch_assoc()) {
@@ -271,9 +344,6 @@ if ($conn) {
 
 $bakim_modu_mevcut_durum =
     isset($ayarlar["bakim_modu_aktif"]) && $ayarlar["bakim_modu_aktif"] == "1";
-$cloudflare_mevcut_durum =
-    isset($ayarlar["cloudflare_turnstile_enabled"]) &&
-    $ayarlar["cloudflare_turnstile_enabled"] == "1";
 $only_tr_mevcut_durum =
     isset($ayarlar["only_tr"]) && $ayarlar["only_tr"] == "1";
 
@@ -577,7 +647,7 @@ if ($conn) {
     <title>Yönetim Paneli — NiceShare</title>
     <link rel="stylesheet" href="/assets/niceshare.css?v=3">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="icon" type="image/png" href="/fotolar/logo.png">
+    <link rel="icon" type="image/png" href="/fotolar/logo.webp">
 
     <style>
         /* Admin-specific overrides using shared Dispatch tokens from /assets/niceshare.css */
@@ -800,9 +870,9 @@ $table_item
                         <span style="font-size: 0.85rem; font-weight: 700; color: var(--text);"><?php echo htmlspecialchars(
                             strtoupper($username),
                         ); ?></span>
-                        <span style="font-size: 0.7rem; font-weight: 600; color: var(--brass);"><?php echo $is_god
-                            ? "Geliştirici"
-                            : "Yetkili"; ?></span>
+                        <span style="font-size: 0.7rem; font-weight: 600; color: var(--brass);"><?php echo !empty($is_superadmin)
+                            ? "Süper Yönetici"
+                            : "Yönetici"; ?></span>
                     </div>
                     <div style="width: 34px; height: 34px; border-radius: 50%; background: var(--brass); color: #1a1206; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.1rem; box-shadow: 0 2px 5px rgba(0,0,0,0.2);">
                         <?php echo strtoupper(
@@ -833,9 +903,6 @@ $table_item
                     </div>
                     <div class="card-body" id="securityOptionsBody">
                         <div class="security-options-grid">
-                            <div class="security-option"><div class="option-label"><i class="fab fa-cloudflare icon-cloudflare"></i><span>CAPTCHA</span></div><label class="switch"><input type="checkbox" class="setting-switch" data-key="cloudflare_turnstile_enabled" <?php echo $cloudflare_mevcut_durum
-                                ? "checked"
-                                : ""; ?>><span class="slider"></span></label></div>
                             <div class="security-option"><div class="option-label"><i class="fas fa-tools icon-danger"></i><span>Bakım Modu</span></div><label class="switch"><input type="checkbox" class="setting-switch" data-key="bakim_modu_aktif" <?php echo $bakim_modu_mevcut_durum
                                 ? "checked"
                                 : ""; ?>><span class="slider"></span></label></div>
@@ -845,7 +912,39 @@ $table_item
                         </div>
                         <?php if (
                             $bakim_modu_mevcut_durum
-                        ): ?><div class="info-box" style="margin-top: 1.5rem; background-color: var(--surface-2); border-color: var(--seal); color: var(--text);"><strong>Bakım Modu Aktif:</strong> Siteye şu anda sadece adminler ve geliştiriciler giriş yapabilir.</div><?php endif; ?>
+                        ): ?><div class="info-box" style="margin-top: 1.5rem; background-color: var(--surface-2); border-color: var(--seal); color: var(--text);"><strong>Bakım Modu Aktif:</strong> Siteye şu anda sadece yetkili yöneticiler giriş yapabilir.</div><?php endif; ?>
+                        <?php if (!empty($is_superadmin)): ?>
+                        <div style="margin-top:1.5rem; padding-top:1.25rem; border-top:1px dashed var(--line); display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+                            <div>
+                                <strong style="color:var(--seal-hi); font-size:13.5px;"><i class="fas fa-rotate-left"></i> Fabrika Ayarlarına Sıfırla</strong>
+                                <p style="margin:4px 0 0; font-size:12px; color:var(--text-dim);">Yerel yapılandırmayı, kurulum kilidini, SQLite veritabanını ve yüklemeleri temizleyip kurulum sihirbazına döner.</p>
+                            </div>
+                            <button type="button" class="btn btn-outline-seal btn-sm" onclick="triggerFactoryReset()">
+                                <i class="fas fa-triangle-exclamation"></i> Fabrika Ayarlarına Sıfırla
+                            </button>
+                        </div>
+                        <script>
+                            async function triggerFactoryReset() {
+                                const typed = window.prompt('DİKKAT: Tüm yerel yapılandırma, kurulum kilidi ve yerel SQLite verisi silinecek.\nOnaylamak için büyük harfle SIFIRLA yazın:');
+                                if (!typed) return;
+                                const fd = new FormData();
+                                fd.append('action', 'factory_reset');
+                                fd.append('csrf_token', <?= json_encode($_SESSION['admin_panel_csrf']) ?>);
+                                fd.append('confirm_text', typed.trim());
+                                try {
+                                    const res = await fetch('adminpaneli.php', { method: 'POST', body: fd, credentials: 'same-origin' });
+                                    const data = await res.json();
+                                    if (data.success) {
+                                        window.location.href = data.redirect || '/install.php';
+                                    } else {
+                                        alert(data.message || 'Sıfırlama başarısız.');
+                                    }
+                                } catch (e) {
+                                    alert('Sıfırlama isteği gönderilemedi.');
+                                }
+                            }
+                        </script>
+                        <?php endif; ?>
                     </div>
                 </div>
                 <?php endif; ?>
@@ -1487,7 +1586,7 @@ document.addEventListener("DOMContentLoaded", function() {
             const isChecked = this.checked; const settingKey = this.dataset.key;
             const formData = new FormData(); formData.append('action', 'toggle_setting'); formData.append('setting_key', settingKey); formData.append('setting_status', isChecked);
             fetch('adminpaneli.php', { method: 'POST', body: formData }).then(response => response.json()).then(data => {
-    			let message, type = 'success'; let settingName = settingKey === 'bakim_modu_aktif' ? 'Bakım Modu' : (settingKey === 'cloudflare_turnstile_enabled' ? 'CAPTCHA' : 'Sadece TR Erişimi');
+    			let message, type = 'success'; let settingName = settingKey === 'bakim_modu_aktif' ? 'Bakım Modu' : 'Sadece TR Erişimi';
                 if (data.success) { message = `${settingName} güncellendi.`; if(settingKey === 'bakim_modu_aktif') setTimeout(()=>location.reload(), 1500); }
                 else { message = `Hata: güncellenemedi.`; type = 'danger'; this.checked = !isChecked; } showToast(message, type);
             }).catch(() => { showToast('Ağ hatası.', 'danger'); this.checked = !isChecked; });

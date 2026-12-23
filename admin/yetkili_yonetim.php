@@ -3,8 +3,9 @@ session_start();
 header("Content-Type: text/html; charset=utf-8");
 
 require_once __DIR__ . '/../config.php';
+require_once __DIR__ . '/../app/database.php';
 require_once __DIR__ . '/../app/auth.php';
-check_access(["god"]);
+check_access(["superadmin"]);
 
 function aes_encrypt($plaintext)
 {
@@ -38,8 +39,8 @@ function aes_decrypt($base64_ciphertext)
     );
 }
 
-// DB1 ANA MERKEZ
-$conn = new mysqli(DB_HOST, DB_USER, DB_PASS, DB_NAME);
+// Veritabanı bağlantısı (MySQL veya SQLite)
+$conn = connectToDatabase();
 $conn->set_charset("utf8mb4");
 
 $mesaj = "";
@@ -59,42 +60,62 @@ if (
     $can_edit_perm = isset($_POST["can_edit"]) ? 1 : 0;
     $can_delete_perm = isset($_POST["can_delete"]) ? 1 : 0;
 
-    $encrypted_pass = aes_encrypt($pass);
+    $hashAlgo = defined("PASSWORD_ARGON2ID") ? PASSWORD_ARGON2ID : PASSWORD_BCRYPT;
+    $hashed_pass = password_hash($pass, $hashAlgo);
 
-    $stmt = $conn->prepare(
-        "INSERT INTO admin_hesaplari (username, password_aes, role, allowed_pages, allowed_tables, can_edit, can_delete) VALUES (?, ?, ?, ?, ?, ?, ?) ON DUPLICATE KEY UPDATE password_aes = ?, allowed_pages = ?, allowed_tables = ?, can_edit = ?, can_delete = ?",
-    );
-    $stmt->bind_param(
-        "sssssiisssii",
-        $user,
-        $encrypted_pass,
-        $role,
-        $pages,
-        $tables,
-        $can_edit_perm,
-        $can_delete_perm,
-        $encrypted_pass,
-        $pages,
-        $tables,
-        $can_edit_perm,
-        $can_delete_perm,
-    );
+    $chk = $conn->prepare("SELECT id FROM admin_hesaplari WHERE username = ?");
+    $chk->bind_param("s", $user);
+    $chk->execute();
+    $exists = $chk->get_result()->num_rows > 0;
+    $chk->close();
 
-    if ($stmt->execute()) {
+    if ($exists) {
+        $stmt = $conn->prepare(
+            "UPDATE admin_hesaplari SET password_aes = ?, allowed_pages = ?, allowed_tables = ?, can_edit = ?, can_delete = ? WHERE username = ?",
+        );
+        $stmt->bind_param(
+            "sssiis",
+            $hashed_pass,
+            $pages,
+            $tables,
+            $can_edit_perm,
+            $can_delete_perm,
+            $user,
+        );
+    } else {
+        $stmt = $conn->prepare(
+            "INSERT INTO admin_hesaplari (username, password_aes, role, allowed_pages, allowed_tables, can_edit, can_delete) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        );
+        $stmt->bind_param(
+            "sssssii",
+            $user,
+            $hashed_pass,
+            $role,
+            $pages,
+            $tables,
+            $can_edit_perm,
+            $can_delete_perm,
+        );
+    }
+
+    if ($stmt && $stmt->execute()) {
         $mesaj =
             "<div class='alert alert-success'><i class='fas fa-check-circle'></i> Kullanıcı başarıyla kaydedildi!</div>";
     }
-    $stmt->close();
+    if ($stmt) {
+        $stmt->close();
+    }
 }
 
 // Yetkili Silme İşlemi
 if (isset($_GET["delete"])) {
-    $del_user = $_GET["delete"];
-    $conn->query(
-        "DELETE FROM admin_hesaplari WHERE username = '" .
-            $conn->real_escape_string($del_user) .
-            "'",
-    );
+    $del_user = trim((string)$_GET["delete"]);
+    $delStmt = $conn->prepare("DELETE FROM admin_hesaplari WHERE username = ?");
+    if ($delStmt) {
+        $delStmt->bind_param("s", $del_user);
+        $delStmt->execute();
+        $delStmt->close();
+    }
     header("Location: yetkili_yonetim.php");
     exit();
 }
@@ -530,7 +551,12 @@ while ($r = $res->fetch_assoc()) {
                 <tbody>
                     <?php foreach ($admins as $adm):
 
-                        $cozulmus_sifre = aes_decrypt($adm["password_aes"]);
+                        $rawStoredPass = (string)($adm["password_aes"] ?? "");
+                        if (str_starts_with($rawStoredPass, '$2y$') || str_starts_with($rawStoredPass, '$argon2')) {
+                            $cozulmus_sifre = "🔒 Şifrelendi (Hash)";
+                        } else {
+                            $cozulmus_sifre = aes_decrypt($rawStoredPass) ?: "🔒 Şifrelendi";
+                        }
                         $yetkili_sayfalar = json_decode(
                             $adm["allowed_pages"],
                             true,

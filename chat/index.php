@@ -108,6 +108,78 @@ if (isset($_GET["api"])) {
         exit(json_encode(["status" => "success"]));
     }
 
+    if ($apiName === "upload_share") {
+        if (!isset($_SESSION["chat"]["user_id"])) {
+            exit(json_encode(["status" => "error", "msg" => "Oturum gerekli."]));
+        }
+        if (empty($_FILES["file"]) || $_FILES["file"]["error"] !== UPLOAD_ERR_OK) {
+            exit(json_encode(["status" => "error", "msg" => "Dosya yüklenemedi."]));
+        }
+
+        $origName = basename((string)$_FILES["file"]["name"]);
+        $fileSize = (int)$_FILES["file"]["size"];
+        $fileType = (string)($_FILES["file"]["type"] ?: "application/octet-stream");
+        $maxMb = function_exists("ns_max_upload_mb") ? ns_max_upload_mb() : 10;
+        if ($fileSize <= 0 || $fileSize > $maxMb * 1024 * 1024) {
+            exit(json_encode(["status" => "error", "msg" => "Dosya boyutu sınırı ({$maxMb} MB) aşıldı."]));
+        }
+
+        $blockedExt = ['php', 'phtml', 'php3', 'php4', 'php5', 'php7', 'php8', 'phar', 'htaccess', 'shtml', 'cgi', 'pl', 'jsp', 'asp', 'aspx', 'sh', 'bat', 'exe'];
+        $ext = preg_replace('/[^a-z0-9]/', '', strtolower(pathinfo($origName, PATHINFO_EXTENSION)));
+        if ($ext === '' || in_array($ext, $blockedExt, true)) {
+            exit(json_encode(["status" => "error", "msg" => "Bu dosya türü güvenlik nedeniyle engellendi."]));
+        }
+
+        $letters = 'abcdefghijkmnopqrstuvwxyz';
+        $digits = '23456789';
+        $chars = $letters . $digits;
+        $uid = '';
+        for ($i = 0; $i < 7; $i++) {
+            $uid .= $chars[random_int(0, strlen($chars) - 1)];
+        }
+        if (!preg_match('/\d/', $uid)) {
+            $uid[random_int(0, 6)] = $digits[random_int(0, strlen($digits) - 1)];
+        }
+        $fileId = $uid . 'dsy';
+
+        $uploadDirRel = 'uploads';
+        $uploadDirAbs = dirname(__DIR__) . '/uploads';
+        if (!is_dir($uploadDirAbs)) {
+            @mkdir($uploadDirAbs, 0775, true);
+        }
+        if (!is_writable($uploadDirAbs)) {
+            $uploadDirRel = 'data/uploads';
+            $uploadDirAbs = dirname(__DIR__) . '/data/uploads';
+            if (!is_dir($uploadDirAbs)) {
+                @mkdir($uploadDirAbs, 0770, true);
+            }
+        }
+        $relPath = $uploadDirRel . '/' . $fileId . '.' . $ext;
+        $absPath = dirname(__DIR__) . '/' . $relPath;
+        if (!move_uploaded_file($_FILES["file"]["tmp_name"], $absPath)) {
+            exit(json_encode(["status" => "error", "msg" => "Dosya sunucuya kaydedilemedi."]));
+        }
+
+        $expireTime = date('Y-m-d H:i:s', strtotime('+7 days'));
+        $pdo->prepare(
+            "INSERT INTO files (file_id, original_name, file_path, file_type, expire_time, is_protected, view_limit) VALUES (?, ?, ?, ?, ?, 0, 0)"
+        )->execute([$fileId, $origName, $relPath, $fileType, $expireTime]);
+
+        $sender_id = $_SESSION["chat"]["user_id"];
+        $receiver_id = (int)($raw["receiver_id"] ?? 0);
+        $safeOrig = str_replace(['|', '[', ']'], '', $origName);
+        $payload = htmlspecialchars("[SHARE_FILE|{$fileId}|{$safeOrig}]", ENT_QUOTES, "UTF-8");
+        $enc = encrypt_msg($payload);
+
+        if ($receiver_id === 0) {
+            $pdo->prepare("INSERT INTO chat_public_messages (sender_id,message) VALUES (?,?)")->execute([$sender_id, $enc]);
+        } else {
+            $pdo->prepare("INSERT INTO chat_private_messages (sender_id,receiver_id,message) VALUES (?,?,?)")->execute([$sender_id, $receiver_id, $enc]);
+        }
+
+        exit(json_encode(["status" => "success", "file_id" => $fileId, "name" => $origName]));
+    }
+
     if ($apiName === "auth") {
         $action = $raw["action"] ?? "";
         $username = trim($raw["username"] ?? "");
@@ -224,6 +296,78 @@ if (isset($_GET["api"])) {
         exit(json_encode(["status" => "success"]));
     }
 
+    if ($apiName === "upload_share") {
+        if (!isset($_SESSION["chat"]["user_id"])) {
+            exit(json_encode(["status" => "error", "msg" => "Oturum gerekli."]));
+        }
+        if (empty($_FILES["file"]) || $_FILES["file"]["error"] !== UPLOAD_ERR_OK) {
+            exit(json_encode(["status" => "error", "msg" => "Dosya yüklenemedi."]));
+        }
+
+        $origName = basename((string)$_FILES["file"]["name"]);
+        $fileSize = (int)$_FILES["file"]["size"];
+        $fileType = (string)($_FILES["file"]["type"] ?: "application/octet-stream");
+        $maxMb = function_exists("ns_max_upload_mb") ? ns_max_upload_mb() : 10;
+        if ($fileSize <= 0 || $fileSize > $maxMb * 1024 * 1024) {
+            exit(json_encode(["status" => "error", "msg" => "Dosya boyutu sınırı ({$maxMb} MB) aşıldı."]));
+        }
+
+        $blockedExt = ['php', 'phtml', 'php3', 'php4', 'php5', 'php7', 'php8', 'phar', 'htaccess', 'shtml', 'cgi', 'pl', 'jsp', 'asp', 'aspx', 'sh', 'bat', 'exe'];
+        $ext = preg_replace('/[^a-z0-9]/', '', strtolower(pathinfo($origName, PATHINFO_EXTENSION)));
+        if ($ext === '' || in_array($ext, $blockedExt, true)) {
+            exit(json_encode(["status" => "error", "msg" => "Bu dosya türü güvenlik nedeniyle engellendi."]));
+        }
+
+        $letters = 'abcdefghijkmnopqrstuvwxyz';
+        $digits = '23456789';
+        $chars = $letters . $digits;
+        $uid = '';
+        for ($i = 0; $i < 7; $i++) {
+            $uid .= $chars[random_int(0, strlen($chars) - 1)];
+        }
+        if (!preg_match('/\d/', $uid)) {
+            $uid[random_int(0, 6)] = $digits[random_int(0, strlen($digits) - 1)];
+        }
+        $fileId = $uid . 'dsy';
+
+        $uploadDirRel = 'uploads';
+        $uploadDirAbs = dirname(__DIR__) . '/uploads';
+        if (!is_dir($uploadDirAbs)) {
+            @mkdir($uploadDirAbs, 0775, true);
+        }
+        if (!is_writable($uploadDirAbs)) {
+            $uploadDirRel = 'data/uploads';
+            $uploadDirAbs = dirname(__DIR__) . '/data/uploads';
+            if (!is_dir($uploadDirAbs)) {
+                @mkdir($uploadDirAbs, 0770, true);
+            }
+        }
+        $relPath = $uploadDirRel . '/' . $fileId . '.' . $ext;
+        $absPath = dirname(__DIR__) . '/' . $relPath;
+        if (!move_uploaded_file($_FILES["file"]["tmp_name"], $absPath)) {
+            exit(json_encode(["status" => "error", "msg" => "Dosya sunucuya kaydedilemedi."]));
+        }
+
+        $expireTime = date('Y-m-d H:i:s', strtotime('+7 days'));
+        $pdo->prepare(
+            "INSERT INTO files (file_id, original_name, file_path, file_type, expire_time, is_protected, view_limit) VALUES (?, ?, ?, ?, ?, 0, 0)"
+        )->execute([$fileId, $origName, $relPath, $fileType, $expireTime]);
+
+        $sender_id = $_SESSION["chat"]["user_id"];
+        $receiver_id = (int)($raw["receiver_id"] ?? 0);
+        $safeOrig = str_replace(['|', '[', ']'], '', $origName);
+        $payload = htmlspecialchars("[SHARE_FILE|{$fileId}|{$safeOrig}]", ENT_QUOTES, "UTF-8");
+        $enc = encrypt_msg($payload);
+
+        if ($receiver_id === 0) {
+            $pdo->prepare("INSERT INTO chat_public_messages (sender_id,message) VALUES (?,?)")->execute([$sender_id, $enc]);
+        } else {
+            $pdo->prepare("INSERT INTO chat_private_messages (sender_id,receiver_id,message) VALUES (?,?,?)")->execute([$sender_id, $receiver_id, $enc]);
+        }
+
+        exit(json_encode(["status" => "success", "file_id" => $fileId, "name" => $origName]));
+    }
+
     if ($apiName === "sync") {
         if (!isset($_SESSION["chat"]["user_id"])) {
             exit();
@@ -290,9 +434,9 @@ if (isset($_GET["api"])) {
 <meta name="csrf-token" content="<?= $_SESSION["csrf_token"] ?? "" ?>">
 <title>NiceShare · Sohbet</title>
 <link rel="stylesheet" href="../assets/niceshare.css?v=3">
-<link rel="icon" type="image/png" href="../fotolar/logo.png">
+<link rel="icon" type="image/png" href="../fotolar/logo.webp">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<link rel="apple-touch-icon" href="../fotolar/logo.png">
+<link rel="apple-touch-icon" href="../fotolar/logo.webp">
 <style>
     html,body{ height:100%; height:100dvh; overflow:hidden; }
     body{ background:var(--bg); }
@@ -488,7 +632,7 @@ if (isset($_GET["api"])) {
     <div id="preloader">
         <div class="logo-box">
             <div class="shimmer"></div>
-            <img src="/fotolar/logo.png" alt="Logo" class="loader-logo">
+            <img src="/fotolar/logo.webp" alt="Logo" class="loader-logo">
         </div>
     </div>
 
@@ -620,9 +764,10 @@ if (isset($_GET["api"])) {
                     <path d="M2.5 13.5L8 8L2.5 2.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
                   </svg>
                 </div>
-                <a href="/index.php" target="_blank" rel="noopener" title="Dosya veya Metin Paylaş" style="display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;border:1px solid var(--line-strong);color:var(--brass);flex-shrink:0;">
+                <input type="file" id="chat-file-input" style="display:none;" onchange="uploadChatFile(this)">
+                <button type="button" id="chat-attach-btn" onclick="document.getElementById('chat-file-input').click()" title="Sohbet İçinde Dosya Paylaş" style="display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;border:1px solid var(--line-strong);background:transparent;color:var(--brass);cursor:pointer;flex-shrink:0;">
                   <i class="fas fa-paperclip"></i>
-                </a>
+                </button>
                 <input type="text" id="msg-input" placeholder="mesajınızı yazın…" autocomplete="off">
                 <button class="send-btn" onclick="sendMessage()">
 
@@ -640,7 +785,7 @@ if (isset($_GET["api"])) {
 
     <?php endif; ?>
 
-    <?php if (!$is_god): ?>
+    <?php if (empty($is_admin)): ?>
     <script>
     (() => {
         let maintBusy = false;
@@ -671,6 +816,13 @@ if (isset($_GET["api"])) {
         from { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.96); }
         to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
     }
+    @keyframes nsInputSqueeze {
+        0%   { transform: scale3d(1, 1, 1); }
+        30%  { transform: scale3d(0.978, 0.90, 1) translateY(1px); }
+        65%  { transform: scale3d(1.012, 1.035, 1) translateY(-1px); }
+        100% { transform: scale3d(1, 1, 1); }
+    }
+    .input-bar.is-squeezing { animation: nsInputSqueeze 280ms cubic-bezier(.22,1,.36,1); will-change: transform; }
     .msg-row.is-new.me { animation: nsMsgInMe 240ms cubic-bezier(.22,1,.36,1) both; will-change: transform, opacity; }
     .msg-row.is-new.them { animation: nsMsgInThem 240ms cubic-bezier(.22,1,.36,1) both; will-change: transform, opacity; }
     .chat-messages { scroll-behavior: smooth; }
@@ -679,7 +831,7 @@ if (isset($_GET["api"])) {
     .send-btn.is-sending { opacity: 0.65; pointer-events: none; }
     .toast.show { animation: nsToastIn 200ms cubic-bezier(.22,1,.36,1) both; }
     @media (prefers-reduced-motion: reduce) {
-        .msg-row.is-new.me, .msg-row.is-new.them, .toast.show { animation: none !important; }
+        .msg-row.is-new.me, .msg-row.is-new.them, .toast.show, .input-bar.is-squeezing { animation: none !important; }
         .chat-messages { scroll-behavior: auto; }
         .send-btn { transition: none; }
     }
@@ -822,6 +974,14 @@ if (isset($_GET["api"])) {
                         </div>`;
                     });
                     rail.innerHTML = html;
+                    if (window.__pendingDmId && !window.__pendingDmApplied) {
+                        const targetUser = data.users.find(u => Number(u.id) === Number(window.__pendingDmId));
+                        if (targetUser) {
+                            window.__pendingDmApplied = true;
+                            selectUser(targetUser.id, targetUser.username, false);
+                            return;
+                        }
+                    }
                 }
 
                 if (data.messages && data.messages.length > 0) {
@@ -833,12 +993,30 @@ if (isset($_GET["api"])) {
                     }
 
                     function formatChatMessage(safeText) {
+                        // 1. Rich in-app file share card: [SHARE_FILE|<id>|<name>]
+                        const shareMatch = safeText.match(/^\[SHARE_FILE\|([a-km-z2-9]{7}dsy)\|([^\]]+)\]$/i);
+                        if (shareMatch) {
+                            const code = shareMatch[1];
+                            const fname = shareMatch[2];
+                            return `<div class="ns-share-card" style="display:flex;align-items:center;gap:10px;padding:10px 12px;margin:2px 0;border-radius:12px;border:1px solid var(--brass);background:var(--surface);color:var(--text);min-width:220px;max-width:320px;">
+                                <div style="width:36px;height:36px;border-radius:10px;background:color-mix(in srgb,var(--brass) 16%,transparent);color:var(--brass);display:flex;align-items:center;justify-content:center;flex-shrink:0;"><i class="fas fa-file-arrow-down"></i></div>
+                                <div style="min-width:0;flex:1;">
+                                    <div style="font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${fname}">${fname}</div>
+                                    <div style="font-size:11px;color:var(--text-dim);font-family:var(--font-mono);">NiceShare · ${code}</div>
+                                </div>
+                                <div style="display:flex;gap:6px;flex-shrink:0;">
+                                    <a href="/${code}?from=chat&dm=${currentChatUserId}" style="padding:5px 10px;border-radius:999px;background:var(--brass);color:#1a1206;font-size:11px;font-weight:800;text-decoration:none;">Aç</a>
+                                    <a href="/view.php?f=${code}&download=1" style="padding:5px 9px;border-radius:999px;border:1px solid var(--line-strong);color:var(--text);font-size:11px;font-weight:700;text-decoration:none;" title="İndir"><i class="fas fa-download"></i></a>
+                                </div>
+                            </div>`;
+                        }
+                        // 2. Auto-card for pasted NiceShare share links
                         return safeText.replace(/(https?:\/\/[^\s<]+)?\/([a-km-z2-9]{7}(?:dsy|mtn))\b/gi, function(match, origin, code) {
                             const isFile = code.toLowerCase().endsWith('dsy');
-                            const url = (origin || '') + '/' + code;
+                            const url = (origin || '') + '/' + code + '?from=chat&dm=' + currentChatUserId;
                             const label = isFile ? 'Dosya Paylaşımı' : 'Metin Paylaşımı';
                             const icon = isFile ? 'fa-file-download' : 'fa-file-alt';
-                            return `<a href="${url}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:8px;padding:8px 12px;margin:4px 0;border-radius:10px;border:1px solid var(--brass);background:var(--surface-2);color:var(--text);text-decoration:none;font-size:12.5px;font-weight:700;"><i class="fas ${icon}" style="color:var(--brass);"></i><span>${label} · <code>${code}</code></span><i class="fas fa-external-link-alt" style="font-size:10px;color:var(--text-dim);"></i></a>`;
+                            return `<a href="${url}" style="display:inline-flex;align-items:center;gap:8px;padding:8px 12px;margin:4px 0;border-radius:10px;border:1px solid var(--brass);background:var(--surface-2);color:var(--text);text-decoration:none;font-size:12.5px;font-weight:700;"><i class="fas ${icon}" style="color:var(--brass);"></i><span>${label} · <code>${code}</code></span><i class="fas fa-arrow-right" style="font-size:10px;color:var(--text-dim);"></i></a>`;
                         });
                     }
 
@@ -868,9 +1046,15 @@ if (isset($_GET["api"])) {
     async function sendMessage() {
         const input = document.getElementById('msg-input');
         const sendBtn = document.querySelector('.send-btn');
+        const inputBar = document.querySelector('.input-bar');
         const message = input.value.trim();
         if (!message) return;
         input.value = '';
+        if (inputBar) {
+            inputBar.classList.remove('is-squeezing');
+            void inputBar.offsetWidth;
+            inputBar.classList.add('is-squeezing');
+        }
         if (sendBtn) sendBtn.classList.add('is-sending');
 
         try {
@@ -887,6 +1071,32 @@ if (isset($_GET["api"])) {
         } catch(e) {}
         finally {
             if (sendBtn) sendBtn.classList.remove('is-sending');
+        }
+    }
+
+    async function uploadChatFile(fileInput) {
+        const file = fileInput && fileInput.files && fileInput.files[0];
+        if (!file) return;
+        const attachBtn = document.getElementById('chat-attach-btn');
+        if (attachBtn) { attachBtn.disabled = true; attachBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>'; }
+        const fd = new FormData();
+        fd.append('csrf_token', csrfToken);
+        fd.append('receiver_id', String(currentChatUserId));
+        fd.append('file', file);
+        try {
+            const res = await fetch('?api=upload_share', { method: 'POST', body: fd, credentials: 'same-origin' });
+            const data = await res.json();
+            if (data.status === 'success') {
+                showToast('Dosya sohbette paylaşıldı: ' + data.name);
+                syncData();
+            } else {
+                showToast(data.msg || 'Dosya paylaşılamadı.');
+            }
+        } catch (e) {
+            showToast('Yükleme sırasında bağlantı hatası.');
+        } finally {
+            fileInput.value = '';
+            if (attachBtn) { attachBtn.disabled = false; attachBtn.innerHTML = '<i class="fas fa-paperclip"></i>'; }
         }
     }
 
@@ -907,6 +1117,8 @@ if (isset($_GET["api"])) {
     }, 4000);
 
     if (inp) {
+        const urlDm = parseInt(new URLSearchParams(window.location.search).get('dm') || '0', 10);
+        if (urlDm > 0) { window.__pendingDmId = urlDm; window.__pendingDmApplied = false; }
         inp.addEventListener('keypress', e => { if (e.key === 'Enter') { e.preventDefault(); sendMessage(); } });
         syncData();
         setInterval(syncData, 2500);

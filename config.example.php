@@ -22,8 +22,12 @@ define('DB_SQLITE_PATH', __DIR__ . '/data/niceshare.sqlite');
 // Application encryption secret (generate 64 random hex chars)
 define('SECRET_KEY', 'replace_with_a_strong_64_char_random_hex_secret');
 
-// Optional Cloudflare Turnstile secret key
-define('TURNSTILE_SECRET_KEY', '');
+// Geo-restriction settings (activated via 'Sadece TR Erişimi' toggle in Admin Panel)
+define('GEO_ALLOWED_COUNTRIES', ['TR']);
+// Set true ONLY if your site is proxied through Cloudflare (enables O(1) CF-IPCountry check)
+define('GEO_TRUST_CLOUDFLARE_HEADER', false);
+// Fallback if GeoIP API is unreachable when not behind Cloudflare ('open' or 'closed')
+define('GEO_FAIL_MODE', 'open');
 
 // Mark installation as complete (also requires `.installed.lock`)
 define('APP_INSTALLED', true);

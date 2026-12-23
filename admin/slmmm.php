@@ -3,7 +3,7 @@
 
 require_once __DIR__ . '/../app/bootstrap.php';
 require_once __DIR__ . '/../app/auth.php';
-check_access(["god"]);
+check_access(["superadmin"]);
 
 $mysqli = connectToDatabase();
 // --- BAN / UNBAN İŞLEMİ ---
@@ -36,12 +36,18 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 }
 
 // --- KAYIT LİSTESİ ---
+$isSqlite = defined('DB_DRIVER') && DB_DRIVER === 'sqlite';
+$pkDef = $isSqlite ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT AUTO_INCREMENT PRIMARY KEY';
+$mysqli->query("CREATE TABLE IF NOT EXISTS non_tr_logs (id {$pkDef}, ip_text VARCHAR(45) DEFAULT NULL, detected_country VARCHAR(100) DEFAULT NULL, user_agent TEXT DEFAULT NULL, note TEXT DEFAULT NULL, js_fingerprint VARCHAR(255) DEFAULT NULL, js_raw TEXT DEFAULT NULL, headers TEXT DEFAULT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
+
 $logs = [];
 $res = $mysqli->query(
     "SELECT id, ip_text, detected_country, user_agent, note, created_at, js_fingerprint FROM non_tr_logs ORDER BY id DESC LIMIT 200",
 );
-while ($r = $res->fetch_assoc()) {
-    $logs[] = $r;
+if ($res) {
+    while ($r = $res->fetch_assoc()) {
+        $logs[] = $r;
+    }
 }
 
 // --- SEÇİLİ KAYIT ---
@@ -49,17 +55,21 @@ $selected_id = intval($_GET["id"] ?? ($logs[0]["id"] ?? 0));
 $detail = null;
 if ($selected_id) {
     $s = $mysqli->prepare("SELECT * FROM non_tr_logs WHERE id = ?");
-    $s->bind_param("i", $selected_id);
-    $s->execute();
-    $detail = $s->get_result()->fetch_assoc();
-    $s->close();
+    if ($s) {
+        $s->bind_param("i", $selected_id);
+        $s->execute();
+        $detail = $s->get_result()->fetch_assoc();
+        $s->close();
+    }
 }
 
 // --- BAN LİSTESİ ---
 $banned = [];
 $br = $mysqli->query("SELECT fingerprint_hash, type FROM banned_users");
-while ($b = $br->fetch_assoc()) {
-    $banned[$b["type"]][] = $b["fingerprint_hash"];
+if ($br) {
+    while ($b = $br->fetch_assoc()) {
+        $banned[$b["type"]][] = $b["fingerprint_hash"];
+    }
 }
 
 function isBanned($type, $value, $list)

@@ -4,7 +4,7 @@ header("Content-Type: text/html; charset=utf-8");
 
 require_once __DIR__ . '/../app/bootstrap.php';
 require_once __DIR__ . '/../app/auth.php';
-check_access(["admin", "god"]);
+check_access(["admin"]);
 
 
     
@@ -313,8 +313,8 @@ $conn_page->close();
                         <span style="font-size: 0.85rem; font-weight: 700; color: var(--text);"><?php echo htmlspecialchars(
                             strtoupper($username),
                         ); ?></span>
-                        <span style="font-size: 0.7rem; font-weight: 600; color: var(--brass);"><?php echo $is_god
-                            ? "GOD"
+                        <span style="font-size: 0.7rem; font-weight: 600; color: var(--brass);"><?php echo $is_superadmin
+                            ? "SUPERADMIN"
                             : "Yetkili"; ?></span>
                     </div>
                     <div style="width: 34px; height: 34px; border-radius: 50%; background: var(--brass); color: #1a1206; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 1.1rem; box-shadow: 0 2px 5px rgba(0,0,0,0.2);">

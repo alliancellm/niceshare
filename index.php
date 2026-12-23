@@ -19,12 +19,7 @@ if (empty($_SESSION["csrf_token"])) {
     $_SESSION["csrf_token"] = bin2hex(random_bytes(32));
 }
 
-$cloudflare_etkin =
-    isset($ayarlar["cloudflare_turnstile_enabled"]) &&
-    $ayarlar["cloudflare_turnstile_enabled"] == "1";
-$isAdmin =
-    isset($_SESSION["admin_logged_in"]) &&
-    $_SESSION["admin_logged_in"] === true;
+$isAdmin = !empty($is_admin) || (isset($_SESSION["admin_logged_in"]) && $_SESSION["admin_logged_in"] === true);
 
 require_once __DIR__ . '/app/users.php';
 
@@ -57,9 +52,8 @@ if (isset($_GET["logout"])) {
     <link rel="stylesheet" href="/assets/niceshare.css?v=3">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
-    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
-    <link rel="icon" type="image/png" href="fotolar/logo.png">
-    <link rel="apple-touch-icon" href="fotolar/logo.png">
+    <link rel="icon" type="image/png" href="fotolar/logo.webp">
+    <link rel="apple-touch-icon" href="fotolar/logo.webp">
     <style>
         /* ---- page-specific: dispatch hero + ticket upload panel ---- */
         .hero{ padding:56px 0 40px; display:grid; grid-template-columns:1.05fr 1fr; gap:56px; align-items:start; }
@@ -154,14 +148,14 @@ if (isset($_GET["logout"])) {
     <div id="preloader">
         <div class="logo-box">
             <div class="shimmer"></div>
-            <img src="/fotolar/logo.png" alt="Logo" class="loader-logo">
+            <img src="/fotolar/logo.webp" alt="Logo" class="loader-logo">
         </div>
     </div>
 
     <header class="dispatch-nav">
         <div class="container row">
             <a href="/" class="brandmark">
-                <img src="/fotolar/logo.png" alt="NiceShare">
+                <img src="/fotolar/logo.webp" alt="NiceShare">
 
                 <span class="word"><?= htmlspecialchars(ns_site_name(), ENT_QUOTES, 'UTF-8') ?></span>
 
@@ -170,23 +164,17 @@ if (isset($_GET["logout"])) {
             <nav class="nav-links">
                 <a href="chat/index.php"><i class="fas fa-comments"></i> <?= htmlspecialchars(t('nav_chat'), ENT_QUOTES, 'UTF-8') ?></a>
                 <a href="?lang=<?= ns_lang() === 'tr' ? 'en' : 'tr' ?>" title="Dil / Language"><i class="fas fa-globe"></i> <?= ns_lang() === 'tr' ? 'EN' : 'TR' ?></a>
-                <button onclick="toggleTheme()" id="theme-toggle"><i class="fas fa-moon" id="theme-icon"></i> <span id="theme-label">Koyu</span></button>
+                <button onclick="toggleTheme()" id="theme-toggle"><i class="fas fa-moon" id="theme-icon"></i> <span id="theme-label"><?= htmlspecialchars(t('theme_dark'), ENT_QUOTES, 'UTF-8') ?></span></button>
                 <a href="admin.php" class="accent"><i class="fas fa-user-shield"></i> <?= htmlspecialchars(t('nav_admin'), ENT_QUOTES, 'UTF-8') ?></a>
-                <?php if (
-                    isset($_SESSION["user_role"]) &&
-                    $_SESSION["user_role"] === "god"
-                ): ?>
-                    <a href="storage/index.php"><i class="fas fa-database"></i> Storage</a>
-                <?php endif; ?>
             </nav>
 
             <div class="nav-auth">
                 <?php if (isLoggedIn()): ?>
-                    <a href="user_settings.php" class="btn btn-ghost" title="Ayarlar"><i class="fas fa-cog"></i></a>
-                    <a href="?logout=1" class="btn btn-outline-seal"><i class="fas fa-sign-out-alt"></i> Çıkış</a>
+                    <a href="user_settings.php" class="btn btn-ghost" title="<?= htmlspecialchars(t('nav_settings'), ENT_QUOTES, 'UTF-8') ?>"><i class="fas fa-cog"></i></a>
+                    <a href="?logout=1" class="btn btn-outline-seal"><i class="fas fa-sign-out-alt"></i> <?= htmlspecialchars(t('nav_logout'), ENT_QUOTES, 'UTF-8') ?></a>
                 <?php else: ?>
-                    <button onclick="openModal('login-modal')" class="btn btn-ghost">Giriş Yap</button>
-                    <button onclick="openModal('register-modal')" class="btn btn-brass">Kayıt Ol</button>
+                    <button onclick="openModal('login-modal')" class="btn btn-ghost"><?= htmlspecialchars(t('nav_login'), ENT_QUOTES, 'UTF-8') ?></button>
+                    <button onclick="openModal('register-modal')" class="btn btn-brass"><?= htmlspecialchars(t('nav_register'), ENT_QUOTES, 'UTF-8') ?></button>
                 <?php endif; ?>
             </div>
 
@@ -201,22 +189,17 @@ if (isset($_GET["logout"])) {
         </div>
 
         <div id="dropdown-menu" class="container" style="display:none; margin-bottom:14px;">
-            <a href="chat/index.php"><i class="fas fa-comments" style="color:var(--brass)"></i>Sohbet</a>
-            <button onclick="toggleTheme()"><i class="fas fa-moon"></i><span id="theme-label-m">Koyu Tema</span></button>
-            <a href="admin.php"><i class="fas fa-user-shield" style="color:var(--brass)"></i>Admin</a>
-            <?php if (
-                isset($_SESSION["user_role"]) &&
-                $_SESSION["user_role"] === "god"
-            ): ?>
-                <a href="storage/index.php"><i class="fas fa-database" style="color:var(--brass)"></i>Storage</a>
-            <?php endif; ?>
+            <a href="chat/index.php"><i class="fas fa-comments" style="color:var(--brass)"></i><?= htmlspecialchars(t('nav_chat'), ENT_QUOTES, 'UTF-8') ?></a>
+            <a href="?lang=<?= ns_lang() === 'tr' ? 'en' : 'tr' ?>"><i class="fas fa-globe" style="color:var(--brass)"></i><?= ns_lang() === 'tr' ? 'English (EN)' : 'Türkçe (TR)' ?></a>
+            <button onclick="toggleTheme()"><i class="fas fa-moon"></i><span id="theme-label-m"><?= htmlspecialchars(t('theme_dark_full'), ENT_QUOTES, 'UTF-8') ?></span></button>
+            <a href="admin.php"><i class="fas fa-user-shield" style="color:var(--brass)"></i><?= htmlspecialchars(t('nav_admin'), ENT_QUOTES, 'UTF-8') ?></a>
             <div class="divider"></div>
             <?php if (isLoggedIn()): ?>
-                <a href="user_settings.php"><i class="fas fa-cog"></i>Ayarlar</a>
-                <a href="?logout=1" style="color:var(--seal)"><i class="fas fa-sign-out-alt"></i>Çıkış Yap</a>
+                <a href="user_settings.php"><i class="fas fa-cog"></i><?= htmlspecialchars(t('nav_settings'), ENT_QUOTES, 'UTF-8') ?></a>
+                <a href="?logout=1" style="color:var(--seal)"><i class="fas fa-sign-out-alt"></i><?= htmlspecialchars(t('nav_logout_full'), ENT_QUOTES, 'UTF-8') ?></a>
             <?php else: ?>
-                <button onclick="openModal('login-modal')"><i class="fas fa-sign-in-alt"></i>Giriş Yap</button>
-                <button onclick="openModal('register-modal')"><i class="fas fa-user-plus"></i>Kayıt Ol</button>
+                <button onclick="openModal('login-modal')"><i class="fas fa-sign-in-alt"></i><?= htmlspecialchars(t('nav_login'), ENT_QUOTES, 'UTF-8') ?></button>
+                <button onclick="openModal('register-modal')"><i class="fas fa-user-plus"></i><?= htmlspecialchars(t('nav_register'), ENT_QUOTES, 'UTF-8') ?></button>
             <?php endif; ?>
         </div>
     </header>
@@ -231,56 +214,50 @@ if (isset($_GET["logout"])) {
                 <div class="route">
                     <div class="route-step">
                         <span class="route-num">01</span>
-                        <div><h3>Yükle</h3><p>Dosya sürükle ya da metnini yapıştır.</p></div>
+                        <div><h3><?= htmlspecialchars(t('step1_title'), ENT_QUOTES, 'UTF-8') ?></h3><p><?= htmlspecialchars(t('step1_desc'), ENT_QUOTES, 'UTF-8') ?></p></div>
                     </div>
                     <div class="route-step">
                         <span class="route-num">02</span>
-                        <div><h3>Mühürle</h3><p>İstersen şifre, süre veya görüntülenme sınırı ekle.</p></div>
+                        <div><h3><?= htmlspecialchars(t('step2_title'), ENT_QUOTES, 'UTF-8') ?></h3><p><?= htmlspecialchars(t('step2_desc'), ENT_QUOTES, 'UTF-8') ?></p></div>
                     </div>
                     <div class="route-step">
                         <span class="route-num">03</span>
-                        <div><h3>Gönder</h3><p>Tek bağlantı — süresi dolunca sunucudan silinir.</p></div>
+                        <div><h3><?= htmlspecialchars(t('step3_title'), ENT_QUOTES, 'UTF-8') ?></h3><p><?= htmlspecialchars(t('step3_desc'), ENT_QUOTES, 'UTF-8') ?></p></div>
                     </div>
                 </div>
             </div>
 
             <div class="ticket panel">
                 <div class="panel-tabs">
-                    <button class="tab active" onclick="openTab(event, 'file-panel')"><i class="fas fa-file-upload"></i>Dosya</button>
-                    <button class="tab" onclick="openTab(event, 'text-panel')"><i class="fas fa-font"></i>Metin</button>
+                    <button class="tab active" onclick="openTab(event, 'file-panel')"><i class="fas fa-file-upload"></i><?= htmlspecialchars(t('tab_file'), ENT_QUOTES, 'UTF-8') ?></button>
+                    <button class="tab" onclick="openTab(event, 'text-panel')"><i class="fas fa-font"></i><?= htmlspecialchars(t('tab_text'), ENT_QUOTES, 'UTF-8') ?></button>
                 </div>
 
                 <form id="main-form" method="post" enctype="multipart/form-data">
                     <div id="file-panel" class="tab-panel active">
-                        <div class="panel-title"><span class="ico"><i class="fas fa-cloud-upload-alt"></i></span><h2>Dosya Paylaş</h2></div>
-                        <p class="panel-hint">Varsayılan olarak 7 gün sonra silinir.</p>
+                        <div class="panel-title"><span class="ico"><i class="fas fa-cloud-upload-alt"></i></span><h2><?= htmlspecialchars(t('file_panel_title'), ENT_QUOTES, 'UTF-8') ?></h2></div>
+                        <p class="panel-hint"><?= htmlspecialchars(t('file_panel_hint'), ENT_QUOTES, 'UTF-8') ?></p>
 
                         <label id="drop-area" for="file-upload-input" class="drop-area">
                             <div id="drop-icon-container" class="drop-icon-container">
                                 <i id="drop-icon" class="fas fa-cloud-upload-alt" style="font-size:20px;"></i>
                             </div>
-                            <p id="drop-text">Dosyaları buraya sürükle ya da seç</p>
+                            <p id="drop-text"><?= htmlspecialchars(t('drop_text'), ENT_QUOTES, 'UTF-8') ?></p>
                             <p id="file-name-display"></p>
                         </label>
                         <input class="hidden" name="fileToUpload[]" id="file-upload-input" type="file" multiple />
                     </div>
 
                     <div id="text-panel" class="tab-panel">
-                        <div class="panel-title"><span class="ico"><i class="fas fa-keyboard"></i></span><h2>Metin Paylaş</h2></div>
-                        <p class="panel-hint">Varsayılan olarak 10 gün sonra silinir.</p>
-                        <textarea name="textContent" class="input" placeholder="Paylaşmak istediğin metni buraya yaz…"></textarea>
+                        <div class="panel-title"><span class="ico"><i class="fas fa-keyboard"></i></span><h2><?= htmlspecialchars(t('text_panel_title'), ENT_QUOTES, 'UTF-8') ?></h2></div>
+                        <p class="panel-hint"><?= htmlspecialchars(t('text_panel_hint'), ENT_QUOTES, 'UTF-8') ?></p>
+                        <textarea name="textContent" class="input" placeholder="<?= htmlspecialchars(t('text_placeholder'), ENT_QUOTES, 'UTF-8') ?>"></textarea>
                     </div>
 
                     <input type="hidden" id="form-password-input" name="filePassword" value="">
                     <input type="hidden" id="protection-status-input" name="protectWithPassword" value="0">
                     <input type="hidden" id="expiry-minutes-input" name="expiryMinutes" value="10080">
                     <input type="hidden" id="view-limit-input" name="viewLimit" value="0">
-
-                    <?php if ($cloudflare_etkin): ?>
-                    <div style="display:flex; justify-content:center; margin-top:14px;">
-                        <div class="cf-turnstile" data-sitekey="0x4AAAAAAERB6aGjoH2iw0vD" data-theme="light"></div>
-                    </div>
-                    <?php endif; ?>
 
                     <div class="ticket-notch tear">
                         <div class="stamp-row" style="flex:1;">
@@ -295,9 +272,38 @@ if (isset($_GET["logout"])) {
                         </button>
                         <span style="font-family:var(--font-mono); font-size:11px; color:var(--text-dim);">Max: <?= ns_max_upload_mb() ?> MB</span>
                     </div>
-                    <button type="submit" id="submit-btn" class="btn btn-brass btn-block" style="height:50px; margin-top:12px; font-size:14px;">
+                    <button type="submit" id="submit-btn" class="btn btn-brass btn-block is-idle" aria-disabled="true" title="<?= htmlspecialchars(t('tip_need_input'), ENT_QUOTES, 'UTF-8') ?>" data-tip="<?= htmlspecialchars(t('tip_need_input'), ENT_QUOTES, 'UTF-8') ?>" style="height:50px; margin-top:12px; font-size:14px; position:relative;">
                         <?= htmlspecialchars(t('create_link'), ENT_QUOTES, 'UTF-8') ?> <i class="fas fa-arrow-right"></i>
                     </button>
+                    <style>
+                        #submit-btn.is-idle { opacity: 0.5; cursor: not-allowed; filter: grayscale(0.25); }
+                        #submit-btn.is-idle:hover { filter: grayscale(0.25); }
+                        #submit-btn.is-idle:active { transform: none; }
+                        #submit-btn.is-idle::after {
+                            content: attr(data-tip);
+                            position: absolute;
+                            bottom: calc(100% + 8px);
+                            left: 50%;
+                            transform: translateX(-50%) translateY(4px);
+                            background: var(--surface);
+                            color: var(--text);
+                            border: 1px solid var(--line-strong);
+                            border-radius: 8px;
+                            padding: 6px 11px;
+                            font-size: 12px;
+                            font-weight: 600;
+                            white-space: nowrap;
+                            box-shadow: var(--shadow);
+                            opacity: 0;
+                            pointer-events: none;
+                            transition: opacity .15s ease, transform .15s ease;
+                            z-index: 20;
+                        }
+                        #submit-btn.is-idle:hover::after {
+                            opacity: 1;
+                            transform: translateX(-50%) translateY(0);
+                        }
+                    </style>
                     <script>
                         function toggleBurnAfterReading() {
                             const inp = document.getElementById('view-limit-input');
@@ -323,10 +329,10 @@ if (isset($_GET["logout"])) {
 
     <footer class="dispatch-footer">
         <div class="container row">
-            <p>© <?= date("Y") ?> NiceShare — dispatch office</p>
+            <p>© <?= date("Y") ?> <?= htmlspecialchars(ns_site_name(), ENT_QUOTES, 'UTF-8') ?> — dispatch office</p>
             <div class="links">
-                <a href="privacy.php">Gizlilik Politikası</a>
-                <a href="terms.php">Hizmet Şartları</a>
+                <a href="privacy.php"><?= htmlspecialchars(t('footer_privacy'), ENT_QUOTES, 'UTF-8') ?></a>
+                <a href="terms.php"><?= htmlspecialchars(t('footer_terms'), ENT_QUOTES, 'UTF-8') ?></a>
             </div>
         </div>
     </footer>
@@ -335,28 +341,28 @@ if (isset($_GET["logout"])) {
     <div id="set-password-modal" class="modal">
         <div class="modal-content">
             <div class="modal-head">
-                <h2>Şifre Belirle</h2>
-                <p>Bu öğeyi güvence altına almak için bir şifre oluştur.</p>
+                <h2><?= htmlspecialchars(t('pw_modal_title'), ENT_QUOTES, 'UTF-8') ?></h2>
+                <p><?= htmlspecialchars(t('pw_modal_desc'), ENT_QUOTES, 'UTF-8') ?></p>
             </div>
             <div class="modal-body">
-                <label class="field">Yeni Şifre
+                <label class="field"><?= htmlspecialchars(t('pw_new'), ENT_QUOTES, 'UTF-8') ?>
                     <div style="position:relative;">
-                        <input class="input password-input" id="new-password" placeholder="Yeni şifre girin" type="password">
+                        <input class="input password-input" id="new-password" placeholder="<?= htmlspecialchars(t('pw_new_ph'), ENT_QUOTES, 'UTF-8') ?>" type="password">
                         <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility(this)" style="position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; color:var(--text-dim);"><i class="fas fa-eye"></i></button>
                     </div>
                 </label>
-                <label class="field">Yeni Şifreyi Onayla
+                <label class="field"><?= htmlspecialchars(t('pw_confirm'), ENT_QUOTES, 'UTF-8') ?>
                     <div style="position:relative;">
-                        <input class="input password-input" id="confirm-password" placeholder="Yeni şifreyi onayla" type="password">
+                        <input class="input password-input" id="confirm-password" placeholder="<?= htmlspecialchars(t('pw_confirm_ph'), ENT_QUOTES, 'UTF-8') ?>" type="password">
                         <button type="button" class="password-toggle-btn" onclick="togglePasswordVisibility(this)" style="position:absolute; right:8px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; color:var(--text-dim);"><i class="fas fa-eye"></i></button>
                     </div>
-                    <p id="password-error" class="error-text hidden"><i class="fas fa-circle-exclamation"></i>Şifreler eşleşmiyor</p>
+                    <p id="password-error" class="error-text hidden"><i class="fas fa-circle-exclamation"></i><?= htmlspecialchars(t('pw_mismatch'), ENT_QUOTES, 'UTF-8') ?></p>
                 </label>
 
                 <div class="toggle-row">
                     <div>
-                        <strong style="color:var(--brass);">Uçtan Uca Şifreleme</strong>
-                        <span>Tarayıcıda şifrelenir</span>
+                        <strong style="color:var(--brass);"><?= htmlspecialchars(t('e2ee_title'), ENT_QUOTES, 'UTF-8') ?></strong>
+                        <span><?= htmlspecialchars(t('e2ee_desc'), ENT_QUOTES, 'UTF-8') ?></span>
                     </div>
                     <label class="switch">
                         <input type="checkbox" id="e2ee-toggle">
@@ -365,8 +371,8 @@ if (isset($_GET["logout"])) {
                 </div>
             </div>
             <div class="modal-foot">
-                <button type="button" onclick="resetPassword(); closeModal('set-password-modal')" class="btn btn-ghost">Sıfırla</button>
-                <button type="button" onclick="applyPassword()" class="btn btn-brass">Kaydet</button>
+                <button type="button" onclick="resetPassword(); closeModal('set-password-modal')" class="btn btn-ghost"><?= htmlspecialchars(t('btn_reset'), ENT_QUOTES, 'UTF-8') ?></button>
+                <button type="button" onclick="applyPassword()" class="btn btn-brass"><?= htmlspecialchars(t('btn_save'), ENT_QUOTES, 'UTF-8') ?></button>
             </div>
         </div>
     </div>
@@ -375,29 +381,29 @@ if (isset($_GET["logout"])) {
     <div id="set-expiration-modal" class="modal">
         <div class="modal-content">
             <div class="modal-head">
-                <h2>Sona Erme Süresi</h2>
-                <p>İçeriğin ne zaman tamamen silineceğini belirle.</p>
+                <h2><?= htmlspecialchars(t('exp_modal_title'), ENT_QUOTES, 'UTF-8') ?></h2>
+                <p><?= htmlspecialchars(t('exp_modal_desc'), ENT_QUOTES, 'UTF-8') ?></p>
             </div>
             <div class="modal-body">
                 <div style="display:flex; gap:10px;">
-                    <label class="field" style="flex:1;">Gün
+                    <label class="field" style="flex:1;"><?= htmlspecialchars(t('exp_days'), ENT_QUOTES, 'UTF-8') ?>
                         <input class="input" style="text-align:center;" type="number" id="input-days" value="0" min="0" max="365"
                                oninput="if(parseInt(this.value)>365){this.value=365} if(this.value.length>3){this.value=this.value.slice(0,3)}">
                     </label>
-                    <label class="field" style="flex:1;">Saat
+                    <label class="field" style="flex:1;"><?= htmlspecialchars(t('exp_hours'), ENT_QUOTES, 'UTF-8') ?>
                         <input class="input" style="text-align:center;" type="number" id="input-hours" value="0" min="0" max="23"
                                oninput="if(parseInt(this.value)>23){this.value=23} if(this.value.length>2){this.value=this.value.slice(0,2)}">
                     </label>
-                    <label class="field" style="flex:1;">Dakika
+                    <label class="field" style="flex:1;"><?= htmlspecialchars(t('exp_minutes'), ENT_QUOTES, 'UTF-8') ?>
                         <input class="input" style="text-align:center;" type="number" id="input-minutes" value="0" min="0" max="59"
                                oninput="if(parseInt(this.value)>59){this.value=59} if(this.value.length>2){this.value=this.value.slice(0,2)}">
                     </label>
                 </div>
-                <p id="time-error" class="error-text hidden"><i class="fas fa-circle-exclamation"></i>Geçerli bir süre girin (En az 1 dakika)</p>
+                <p id="time-error" class="error-text hidden"><i class="fas fa-circle-exclamation"></i><?= htmlspecialchars(t('exp_error'), ENT_QUOTES, 'UTF-8') ?></p>
             </div>
             <div class="modal-foot">
-                <button type="button" onclick="resetExpiry(); closeModal('set-expiration-modal')" class="btn btn-ghost">Sıfırla</button>
-                <button type="button" onclick="applyExpiry()" class="btn btn-brass">Kaydet</button>
+                <button type="button" onclick="resetExpiry(); closeModal('set-expiration-modal')" class="btn btn-ghost"><?= htmlspecialchars(t('btn_reset'), ENT_QUOTES, 'UTF-8') ?></button>
+                <button type="button" onclick="applyExpiry()" class="btn btn-brass"><?= htmlspecialchars(t('btn_save'), ENT_QUOTES, 'UTF-8') ?></button>
             </div>
         </div>
     </div>
@@ -406,22 +412,22 @@ if (isset($_GET["logout"])) {
     <div id="set-limit-modal" class="modal">
         <div class="modal-content">
             <div class="modal-head">
-                <h2>Görüntülenme Sınırı</h2>
-                <p>İçerik kaç kez görüldükten sonra imha edilsin?</p>
+                <h2><?= htmlspecialchars(t('lim_modal_title'), ENT_QUOTES, 'UTF-8') ?></h2>
+                <p><?= htmlspecialchars(t('lim_modal_desc'), ENT_QUOTES, 'UTF-8') ?></p>
             </div>
             <div class="modal-body">
-                <label class="field">Sınır (Maks. 999)
-                    <input class="input" type="number" id="input-limit" placeholder="Sınırsız olması için boş bırakın" min="1" max="999">
+                <label class="field"><?= htmlspecialchars(t('lim_label'), ENT_QUOTES, 'UTF-8') ?>
+                    <input class="input" type="number" id="input-limit" placeholder="<?= htmlspecialchars(t('lim_ph'), ENT_QUOTES, 'UTF-8') ?>" min="1" max="999">
                 </label>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                    <button type="button" onclick="document.getElementById('input-limit').value = 1" class="quick-chip"><i class="fas fa-fire"></i> Okuduktan Sonra Yok Et</button>
-                    <button type="button" onclick="document.getElementById('input-limit').value = 5" class="quick-chip">5 Kez</button>
-                    <button type="button" onclick="document.getElementById('input-limit').value = 10" class="quick-chip">10 Kez</button>
+                    <button type="button" onclick="document.getElementById('input-limit').value = 1" class="quick-chip"><i class="fas fa-fire"></i> <?= htmlspecialchars(t('lim_burn'), ENT_QUOTES, 'UTF-8') ?></button>
+                    <button type="button" onclick="document.getElementById('input-limit').value = 5" class="quick-chip"><?= htmlspecialchars(t('lim_5'), ENT_QUOTES, 'UTF-8') ?></button>
+                    <button type="button" onclick="document.getElementById('input-limit').value = 10" class="quick-chip"><?= htmlspecialchars(t('lim_10'), ENT_QUOTES, 'UTF-8') ?></button>
                 </div>
             </div>
             <div class="modal-foot">
-                <button type="button" onclick="resetLimit(); closeModal('set-limit-modal')" class="btn btn-ghost">Sıfırla</button>
-                <button type="button" onclick="applyLimit()" class="btn btn-brass">Kaydet</button>
+                <button type="button" onclick="resetLimit(); closeModal('set-limit-modal')" class="btn btn-ghost"><?= htmlspecialchars(t('btn_reset'), ENT_QUOTES, 'UTF-8') ?></button>
+                <button type="button" onclick="applyLimit()" class="btn btn-brass"><?= htmlspecialchars(t('btn_save'), ENT_QUOTES, 'UTF-8') ?></button>
             </div>
         </div>
     </div>
@@ -430,22 +436,22 @@ if (isset($_GET["logout"])) {
     <div id="login-modal" class="modal">
         <div class="modal-content">
             <div class="modal-head" style="text-align:center;">
-                <h2 style="font-size:30px;">Tekrar Hoş Geldin</h2>
-                <p>NiceShare'e devam etmek için giriş yap</p>
+                <h2 style="font-size:30px;"><?= htmlspecialchars(t('login_title'), ENT_QUOTES, 'UTF-8') ?></h2>
+                <p><?= htmlspecialchars(t('login_desc'), ENT_QUOTES, 'UTF-8') ?></p>
             </div>
             <div class="modal-body">
                 <form action="login.php" method="post" style="display:flex; flex-direction:column; gap:16px;">
                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
                     <input type="hidden" name="action" value="login">
-                    <label class="field">Kullanıcı Adı
-                        <input class="input" placeholder="Kullanıcı adınızı girin" type="text" name="username" required>
+                    <label class="field"><?= htmlspecialchars(t('field_username'), ENT_QUOTES, 'UTF-8') ?>
+                        <input class="input" placeholder="<?= htmlspecialchars(t('field_username_ph'), ENT_QUOTES, 'UTF-8') ?>" type="text" name="username" required>
                     </label>
-                    <label class="field">Şifre
-                        <input class="input" placeholder="Şifrenizi girin" type="password" name="password" required>
+                    <label class="field"><?= htmlspecialchars(t('field_password'), ENT_QUOTES, 'UTF-8') ?>
+                        <input class="input" placeholder="<?= htmlspecialchars(t('field_password_ph'), ENT_QUOTES, 'UTF-8') ?>" type="password" name="password" required>
                     </label>
-                    <button class="btn btn-brass btn-block" style="height:48px;" type="submit">Giriş Yap</button>
+                    <button class="btn btn-brass btn-block" style="height:48px;" type="submit"><?= htmlspecialchars(t('nav_login'), ENT_QUOTES, 'UTF-8') ?></button>
                 </form>
-                <p style="text-align:center; font-size:13px; color:var(--text-dim);">Hesabın yok mu? <button type="button" style="color:var(--brass); font-weight:700; background:none; border:none; cursor:pointer;" onclick="switchModal('login-modal', 'register-modal')">Kayıt Ol</button></p>
+                <p style="text-align:center; font-size:13px; color:var(--text-dim);"><?= htmlspecialchars(t('no_account'), ENT_QUOTES, 'UTF-8') ?> <button type="button" style="color:var(--brass); font-weight:700; background:none; border:none; cursor:pointer;" onclick="switchModal('login-modal', 'register-modal')"><?= htmlspecialchars(t('nav_register'), ENT_QUOTES, 'UTF-8') ?></button></p>
             </div>
         </div>
     </div>
@@ -454,25 +460,25 @@ if (isset($_GET["logout"])) {
     <div id="register-modal" class="modal">
         <div class="modal-content">
             <div class="modal-head" style="text-align:center;">
-                <h2 style="font-size:30px;">Hesap Oluştur</h2>
-                <p>NiceShare'e katılmak için formu doldur</p>
+                <h2 style="font-size:30px;"><?= htmlspecialchars(t('reg_title'), ENT_QUOTES, 'UTF-8') ?></h2>
+                <p><?= htmlspecialchars(t('reg_desc'), ENT_QUOTES, 'UTF-8') ?></p>
             </div>
             <div class="modal-body">
                 <form action="login.php" method="post" style="display:flex; flex-direction:column; gap:14px;">
                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
                     <input type="hidden" name="action" value="register">
-                    <label class="field">Kullanıcı Adı
-                        <input class="input" placeholder="Kullanıcı adınızı girin" type="text" name="username" required>
+                    <label class="field"><?= htmlspecialchars(t('field_username'), ENT_QUOTES, 'UTF-8') ?>
+                        <input class="input" placeholder="<?= htmlspecialchars(t('field_username_ph'), ENT_QUOTES, 'UTF-8') ?>" type="text" name="username" required>
                     </label>
-                    <label class="field">E-posta
-                        <input class="input" placeholder="E-posta adresinizi girin" type="email" name="email" required>
+                    <label class="field"><?= htmlspecialchars(t('field_email'), ENT_QUOTES, 'UTF-8') ?>
+                        <input class="input" placeholder="<?= htmlspecialchars(t('field_email_ph'), ENT_QUOTES, 'UTF-8') ?>" type="email" name="email" required>
                     </label>
-                    <label class="field">Şifre
-                        <input class="input" placeholder="Şifrenizi girin" type="password" name="password" required>
+                    <label class="field"><?= htmlspecialchars(t('field_password'), ENT_QUOTES, 'UTF-8') ?>
+                        <input class="input" placeholder="<?= htmlspecialchars(t('field_password_ph'), ENT_QUOTES, 'UTF-8') ?>" type="password" name="password" required>
                     </label>
-                    <button class="btn btn-brass btn-block" style="height:48px;" type="submit">Hesap Oluştur</button>
+                    <button class="btn btn-brass btn-block" style="height:48px;" type="submit"><?= htmlspecialchars(t('reg_title'), ENT_QUOTES, 'UTF-8') ?></button>
                 </form>
-                <p style="text-align:center; font-size:13px; color:var(--text-dim);">Zaten hesabın var mı? <button type="button" style="color:var(--brass); font-weight:700; background:none; border:none; cursor:pointer;" onclick="switchModal('register-modal', 'login-modal')">Giriş Yap</button></p>
+                <p style="text-align:center; font-size:13px; color:var(--text-dim);"><?= htmlspecialchars(t('has_account'), ENT_QUOTES, 'UTF-8') ?> <button type="button" style="color:var(--brass); font-weight:700; background:none; border:none; cursor:pointer;" onclick="switchModal('register-modal', 'login-modal')"><?= htmlspecialchars(t('nav_login'), ENT_QUOTES, 'UTF-8') ?></button></p>
             </div>
         </div>
     </div>
@@ -680,7 +686,7 @@ if (isset($_GET["logout"])) {
 
         function updateThemeLabel() {
             const isDark = html.classList.contains('dark');
-            const label = isDark ? 'Açık' : 'Koyu';
+            const label = isDark ? <?= json_encode(t('theme_light')) ?> : <?= json_encode(t('theme_dark')) ?>;
             const icon = isDark ? 'fa-sun' : 'fa-moon';
             const themeIcon = document.getElementById('theme-icon');
             if (themeIcon) themeIcon.className = 'fas ' + icon;
@@ -697,8 +703,41 @@ if (isset($_GET["logout"])) {
             if(preloader && !preloader.classList.contains('hidden')) preloader.classList.add('hidden');
         }, 4000);
 
+        function hasShareInput() {
+            if (currentTab === 'text-panel') {
+                const ta = document.querySelector('textarea[name="textContent"]');
+                return !!(ta && ta.value.trim().length > 0);
+            }
+            return !!(fileInput && fileInput.files && fileInput.files.length > 0);
+        }
+
+        function updateSubmitState() {
+            const btn = document.getElementById('submit-btn');
+            if (!btn) return;
+            const ready = hasShareInput();
+            btn.classList.toggle('is-idle', !ready);
+            btn.setAttribute('aria-disabled', ready ? 'false' : 'true');
+            const tip = currentTab === 'text-panel'
+                ? <?= json_encode(t('tip_need_text')) ?>
+                : <?= json_encode(t('tip_need_input')) ?>;
+            btn.setAttribute('title', ready ? '' : tip);
+            btn.setAttribute('data-tip', ready ? '' : tip);
+        }
+
+        const txtAreaEl = document.querySelector('textarea[name="textContent"]');
+        if (txtAreaEl) txtAreaEl.addEventListener('input', updateSubmitState);
+        if (fileInput) fileInput.addEventListener('change', updateSubmitState);
+        if (dropArea) dropArea.addEventListener('drop', () => setTimeout(updateSubmitState, 0));
+        document.querySelectorAll('.panel-tabs .tab').forEach(tb => tb.addEventListener('click', () => setTimeout(updateSubmitState, 0)));
+        updateSubmitState();
+
         let isSubmitting = false;
         mainForm.addEventListener('submit', function(e) {
+            if (!hasShareInput()) {
+                e.preventDefault();
+                updateSubmitState();
+                return;
+            }
             if (isSubmitting) { e.preventDefault(); return; }
             const protection = protectionStatusInput.value;
 
@@ -773,7 +812,7 @@ if (isset($_GET["logout"])) {
     });
 </script>
 
-<?php if (!$is_god): ?>
+<?php if (empty($is_admin)): ?>
 <script>
 (() => {
     let maintBusy = false;

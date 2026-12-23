@@ -161,15 +161,16 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 
                 if ($isValidPass) {
                     session_regenerate_id(true);
+                    $normalized_role = ($db_role === "admin" || $db_role === "superadmin" || $db_role === "god") ? "admin" : (string)$db_role;
                     $_SESSION["admin_logged_in"] = true;
-                    $_SESSION["user_role"] = $db_role;
+                    $_SESSION["user_role"] = $normalized_role;
                     $_SESSION["username"] = $entered_username;
                     $_SESSION["allowed_pages"] = json_decode((string)$db_pages, true) ?? [];
                     $_SESSION["allowed_tables"] = json_decode((string)$db_tables, true) ?? [];
                     $_SESSION["can_edit"] = $db_can_edit;
                     $_SESSION["can_delete"] = $db_can_delete;
                     $_SESSION["show_welcome_animation"] = true;
-                    basariliGirisKaydet($conn, $entered_username, $db_role, $client_ip);
+                    basariliGirisKaydet($conn, $entered_username, $normalized_role, $client_ip);
                     $login_successful = true;
                     $stmt->close();
                     header("Location: admin/adminpaneli.php");
@@ -210,8 +211,8 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
 }
 
 if (
-    isset($_SESSION["user_role"]) &&
-    in_array($_SESSION["user_role"], ["admin", "god"], true)
+    !empty($_SESSION["admin_logged_in"]) &&
+    $_SESSION["admin_logged_in"] === true
 ) {
     header("Location: admin/adminpaneli.php");
     exit();
@@ -225,7 +226,7 @@ if (
     <title>Admin - NiceShare</title>
     <link rel="stylesheet" href="/assets/niceshare.css?v=3">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="icon" type="image/png" href="fotolar/logo.png">
+    <link rel="icon" type="image/png" href="fotolar/logo.webp">
     <style>
     /* Tam ekran ve düzen hizalaması */
     body {
@@ -260,7 +261,7 @@ if (
     <header class="dispatch-nav">
         <div class="container row">
             <a href="/" class="brandmark">
-                <img src="/fotolar/logo.png" alt="NiceShare">
+                <img src="/fotolar/logo.webp" alt="NiceShare">
                 <span class="word">NiceShare</span>
               
             </a>

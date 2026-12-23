@@ -2,7 +2,7 @@
 session_start();
 require_once __DIR__ . '/../app/bootstrap.php';
 require_once __DIR__ . '/../app/auth.php';
-check_access(["admin", "god"]);
+check_access(["admin"]);
 
 if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["command"])) {
     header("Content-Type: application/json");
@@ -153,33 +153,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["command"])) {
                         if ($stmt->execute()) {
                             $output =
                                 "Bakim Modu basariyla " .
-                                ($status === "1" ? "ACILDI" : "KAPATILDI") .
-                                ".";
-                        } else {
-                            $output =
-                                "[ERROR] Ayar guncellenirken bir hata olustu.";
-                        }
-                        $stmt->close();
-                    } else {
-                        $output = "[ERROR] Veritabani sorgusu hazirlanamadi.";
-                    }
-                }
-                break;
-
-            case "captcha":
-                if (empty($args[0]) || !in_array($args[0], ["on", "off"])) {
-                    $output =
-                        "[SYNTAX ERROR] Komut anlasilmadi. Kullanim: captcha on|off";
-                } else {
-                    $status = $args[0] === "on" ? "1" : "0";
-                    $stmt = $conn->prepare(
-                        "UPDATE ayarlar SET ayar_degeri = ? WHERE ayar_anahtari = 'cloudflare_turnstile_enabled'",
-                    );
-                    if ($stmt) {
-                        $stmt->bind_param("s", $status);
-                        if ($stmt->execute()) {
-                            $output =
-                                "Captcha (Turnstile) korumasi basariyla " .
                                 ($status === "1" ? "ACILDI" : "KAPATILDI") .
                                 ".";
                         } else {
@@ -676,10 +649,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["command"])) {
                         <div class="command-desc">Site bakım modunu açar veya kapatır.</div>
                     </div>
                     <div class="command-item">
-                        <div class="command-syntax">captcha on|off</div>
-                        <div class="command-desc">Site girişindeki Captcha korumasını açar veya kapatır.</div>
-                    </div>
-                    <div class="command-item">
                         <div class="command-syntax">log security|login_fails [limit]</div>
                         <div class="command-desc">Güvenlik veya hatalı giriş loglarını gösterir. (Varsayılan limit: 5)</div>
                     </div>
@@ -1100,7 +1069,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST["command"])) {
             cat: [],
             diskspace: [],
             maintenance: ['on', 'off'],
-            captcha: ['on', 'off'],
             log: ['security', 'login_fails'],
             clear: [],
             exit: [],

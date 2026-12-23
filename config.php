@@ -40,7 +40,16 @@ if (!defined('SECRET_KEY')) {
     define('SECRET_KEY', getenv('NICESHARE_SECRET_KEY') ?: 'change_this_to_a_strong_random_secret_key');
 }
 
-// Cloudflare Turnstile secret key (optional, used when turnstile is enabled in settings)
-if (!defined('TURNSTILE_SECRET_KEY')) {
-    define('TURNSTILE_SECRET_KEY', getenv('NICESHARE_TURNSTILE_SECRET') ?: '');
+// Geo-restriction settings (used when 'only_tr' is enabled in Admin Panel)
+if (!defined('GEO_ALLOWED_COUNTRIES')) {
+    $geoEnv = getenv('NICESHARE_ALLOWED_COUNTRIES') ?: 'TR';
+    define('GEO_ALLOWED_COUNTRIES', array_values(array_filter(array_map('strtoupper', array_map('trim', explode(',', $geoEnv))))));
+}
+// Set to true ONLY when running behind Cloudflare so CF-IPCountry cannot be spoofed
+if (!defined('GEO_TRUST_CLOUDFLARE_HEADER')) {
+    define('GEO_TRUST_CLOUDFLARE_HEADER', strtolower((string)(getenv('NICESHARE_TRUST_CF') ?: 'false')) === 'true');
+}
+// Fallback behavior if external GeoIP lookup times out ('open' or 'closed')
+if (!defined('GEO_FAIL_MODE')) {
+    define('GEO_FAIL_MODE', strtolower((string)(getenv('NICESHARE_GEO_FAIL_MODE') ?: 'open')));
 }

@@ -4,7 +4,7 @@ header("Content-Type: text/html; charset=utf-8");
 
 require_once __DIR__ . '/../app/bootstrap.php';
 require_once __DIR__ . '/../app/auth.php';
-check_access(["admin", "god"]);
+check_access(["admin"]);
 
 if (isset($_GET["logout"])) {
     session_unset();
@@ -405,7 +405,7 @@ $conn->close();
                         <span style="font-size: 0.85rem; font-weight: 700; color: var(--text);"><?php echo htmlspecialchars(
                             strtoupper($username),
                         ); ?></span>
-                        <span style="font-size: 0.7rem; font-weight: 600; color: var(--brass);"><?php echo $is_god
+                        <span style="font-size: 0.7rem; font-weight: 600; color: var(--brass);"><?php echo $is_superadmin
                             ? "GELİŞTİRİCİ"
                             : "YETKİLİ"; ?></span>
                     </div>

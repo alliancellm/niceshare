@@ -205,6 +205,12 @@ if (!$showPasswordScreen) {
 $fileType = isset($contentInfo["file_type"]) ? $contentInfo["file_type"] : '';
 $canPreview = $protectionLevel != 2 && (str_starts_with($fileType, "image/") || str_starts_with($fileType, "video/") || str_starts_with($fileType, "audio/") || $fileType === "application/pdf");
 
+$fromChat = (($_GET['from'] ?? '') === 'chat') || str_contains((string)($_SERVER['HTTP_REFERER'] ?? ''), '/chat');
+$chatDm = isset($_GET['dm']) ? max(0, (int)$_GET['dm']) : 0;
+$backHref = $fromChat ? ('/chat/index.php' . ($chatDm > 0 ? '?dm=' . $chatDm : '')) : '/index.php';
+$backLabel = $fromChat ? 'Sohbete Dön' : 'Ana Sayfa';
+$backIcon = $fromChat ? 'fa-comments' : 'fa-home';
+
 $dbConnection->close();
 ?>
 <!DOCTYPE html>
@@ -216,7 +222,7 @@ $dbConnection->close();
     <link rel="stylesheet" href="/assets/niceshare.css?v=3">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
-    <link rel="icon" type="image/png" href="fotolar/logo.png">
+    <link rel="icon" type="image/png" href="fotolar/logo.webp">
     <style>
         .view-panel { width:100%; max-width:800px; margin: 40px auto; }
         .view-header { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom: 24px; flex-wrap:wrap; gap:16px; }
@@ -248,13 +254,13 @@ $dbConnection->close();
 <body>
     <header class="dispatch-nav">
         <div class="container row">
-            <a href="index.php" class="brandmark">
+            <a href="<?= htmlspecialchars($backHref, ENT_QUOTES, 'UTF-8') ?>" class="brandmark">
                 <img src="/fotolar/logo.png" alt="NiceShare">
                 <span class="word">NiceShare</span>
               
             </a>
-            <nav class="nav-links">
-                <a href="index.php" class="btn btn-ghost"><i class="fas fa-arrow-left"></i> Ana Sayfa</a>
+            <nav class="nav-links" style="display:flex;">
+                <a href="<?= htmlspecialchars($backHref, ENT_QUOTES, 'UTF-8') ?>" class="btn btn-ghost"><i class="fas fa-arrow-left"></i> <?= htmlspecialchars($backLabel, ENT_QUOTES, 'UTF-8') ?></a>
             </nav>
         </div>
     </header>
@@ -357,7 +363,7 @@ $dbConnection->close();
                 <?php if ($contentType === 'file' && !$showPasswordScreen): ?>
                     <a id="download-btn" href="?f=<?php echo htmlspecialchars($contentID, ENT_QUOTES, 'UTF-8'); ?>&download=1" class="btn btn-brass" style="height:48px; padding:0 28px;"><i class="fas fa-download"></i> İndir (<?php echo (int)$contentInfo["download_count"]; ?>)</a>
                 <?php endif; ?>
-                <a href="index.php" class="btn btn-outline-seal" style="height:48px; padding:0 28px;"><i class="fas fa-home"></i> Ana Sayfa</a>
+                <a href="<?= htmlspecialchars($backHref, ENT_QUOTES, 'UTF-8') ?>" class="btn btn-outline-seal" style="height:48px; padding:0 28px;"><i class="fas <?= $backIcon ?>"></i> <?= htmlspecialchars($backLabel, ENT_QUOTES, 'UTF-8') ?></a>
             </div>
         </section>
     </main>

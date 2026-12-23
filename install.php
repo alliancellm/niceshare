@@ -23,13 +23,13 @@ if (isAppInstalled()) {
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>Kurulum Kilitli — NiceShare</title>
         <link rel="stylesheet" href="/assets/niceshare.css?v=3" />
-        <link rel="icon" type="image/png" href="/fotolar/logo.png" />
+        <link rel="icon" type="image/png" href="/fotolar/logo.webp" />
     </head>
     <body>
         <header class="dispatch-nav">
             <div class="container row">
                 <a href="/" class="brandmark">
-                    <img src="/fotolar/logo.png" alt="NiceShare" />
+                    <img src="/fotolar/logo.webp" alt="NiceShare" />
                     <span class="word">NiceShare</span>
                 </a>
                 <nav class="nav-links">
@@ -351,7 +351,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             throw new RuntimeException('Bu kullanıcı adıyla zaten bir yönetici hesabı mevcut.');
                         }
                         $ins = $pdo->prepare(
-                            "INSERT INTO `{$prefix}admin_hesaplari` (username, email, password_aes, role, allowed_pages, allowed_tables, can_edit, can_delete) VALUES (?, ?, ?, 'god', ?, ?, 1, 1)"
+                            "INSERT INTO `{$prefix}admin_hesaplari` (username, email, password_aes, role, allowed_pages, allowed_tables, can_edit, can_delete) VALUES (?, ?, ?, 'admin', ?, ?, 1, 1)"
                         );
                         $ins->execute([
                             $adminUser,
@@ -420,7 +420,7 @@ $adminState = $_SESSION['install_state']['admin'] ?? [];
     <title>Kurulum Sihirbazı — NiceShare</title>
     <link rel="stylesheet" href="/assets/niceshare.css?v=3" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-    <link rel="icon" type="image/png" href="/fotolar/logo.png" />
+    <link rel="icon" type="image/png" href="/fotolar/logo.webp" />
     <style>
         .setup-shell { max-width: 780px; margin: 36px auto 64px; padding: 0 20px; width: 100%; }
         .setup-card { padding: 28px; }
@@ -447,7 +447,7 @@ $adminState = $_SESSION['install_state']['admin'] ?? [];
     <header class="dispatch-nav">
         <div class="container row">
             <a href="/install.php" class="brandmark">
-                <img src="/fotolar/logo.png" alt="NiceShare" />
+                <img src="/fotolar/logo.webp" alt="NiceShare" />
                 <span class="word">NiceShare</span>
                 <span class="badge badge-muted">Kurulum</span>
             </a>
@@ -631,7 +631,7 @@ $adminState = $_SESSION['install_state']['admin'] ?? [];
                 <div class="setup-head">
                     <span class="eyebrow">Adım 03 · İlk Yönetici Hesabı</span>
                     <h1>Yönetici Hesabı Oluştur</h1>
-                    <p>Bu hesap tam yetkili (<code>god</code>) ilk sistem yöneticisi olarak oluşturulur ve parolanız güçlü kriptografik özetle saklanır.</p>
+                    <p>Bu hesap tam yetkili ilk sistem yöneticisi (<code>admin</code>) olarak oluşturulur ve parolanız güçlü kriptografik özetle saklanır.</p>
                 </div>
 
                 <form method="POST" action="/install.php?step=3" autocomplete="off">

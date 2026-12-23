@@ -4,7 +4,7 @@ header("Content-Type: text/html; charset=utf-8");
 
 require_once __DIR__ . '/../app/bootstrap.php';
 require_once __DIR__ . '/../app/auth.php';
-check_access(["admin", "god"]);
+check_access(["admin"]);
 
 if (isset($_POST["sql_query_action"])) {
     header("Content-Type: application/json");
@@ -27,7 +27,7 @@ if (isset($_POST["sql_query_action"])) {
 
                 if (
                     strpos($trimmed_query_upper, "DROP DATABASE") !== false &&
-                    !$is_god
+                    !$is_superadmin
                 ) {
                     $is_disallowed_action = true;
                     $disallowed_message =
@@ -443,7 +443,7 @@ function translate_column_name($column_name, $translations)
                         case "admin":
                             echo '<i class="fas fa-user-shield"></i> Yönetici';
                             break;
-                        case "god":
+                        case "superadmin":
                             echo '<i class="fas fa-code"></i> Geliştirici';
                             break;
                     } ?>

@@ -4,7 +4,7 @@ header("Content-Type: text/html; charset=utf-8");
 
 require_once __DIR__ . '/../app/bootstrap.php';
 require_once __DIR__ . '/../app/auth.php';
-check_access(["admin", "god"]);
+check_access(["admin"]);
 
 if (isset($_GET["logout"])) {
     session_unset();
@@ -37,7 +37,7 @@ if ($all_tables_result) {
     }
 }
 $tables_for_menu = [];
-if ($is_god) {
+if ($is_superadmin) {
     $tables_for_menu = $all_tables_list;
 } else {
     foreach ($all_tables_list as $table_name) {
@@ -408,7 +408,7 @@ $conn->close();
                     case "readonly":
                         echo '<i class="fas fa-eye"></i> Salt Okunur';
                         break;
-                    case "god":
+                    case "superadmin":
                         echo '<i class="fas fa-code"></i> Geliştirici';
                         break;
                 } ?>

@@ -14,18 +14,18 @@ if (!isset($_SESSION['admin_logged_in']) || $_SESSION['admin_logged_in'] !== tru
 // ==========================================
 $user_role = isset($_SESSION["user_role"]) ? $_SESSION["user_role"] : "admin";
 $username = isset($_SESSION["username"]) ? $_SESSION["username"] : "Yetkili";
-$is_god = ($user_role === "developer"); 
+$is_superadmin = ($user_role === "developer"); 
 
 $allowed_pages = $_SESSION["allowed_pages"] ?? [];
 $allowed_tables = $_SESSION["allowed_tables"] ?? [];
 
 function can_access_table($table_name) {
-    global $is_god, $allowed_tables;
-    return $is_god || in_array('ALL', $allowed_tables) || in_array($table_name, $allowed_tables);
+    global $is_superadmin, $allowed_tables;
+    return $is_superadmin || in_array('ALL', $allowed_tables) || in_array($table_name, $allowed_tables);
 }
 
 // DÜZENLEME YETKİSİ KONTROLÜ
-$can_edit = $is_god || (isset($_SESSION["can_edit"]) && $_SESSION["can_edit"] == 1);
+$can_edit = $is_superadmin || (isset($_SESSION["can_edit"]) && $_SESSION["can_edit"] == 1);
 if (!$can_edit) {
     header("Location: adminpaneli.php");
     $_SESSION['toast_message'] = "Kayıt düzenleme yetkiniz yok.";
@@ -174,7 +174,7 @@ if ($tables_result && $tables_result->num_rows > 0) {
         $all_tables[] = $table_row[0];
     }
 }
-$is_god = ($user_role === 'god');
+$is_superadmin = (!empty($is_superadmin));
 $tables = [];
 foreach ($all_tables as $table_name) {
     if (can_access_table($table_name)) {
@@ -272,7 +272,7 @@ $conn->close();
                 <div class="user-profile-badge">
                     <div style="display: flex; flex-direction: column; line-height: 1.2; margin-right: 0.8rem; text-align: right;">
                         <span style="font-size: 0.85rem; font-weight: 700; color: var(--text-color);"><?php echo htmlspecialchars(strtoupper($username)); ?></span>
-                        <span style="font-size: 0.7rem; font-weight: 600; color: var(--primary-color);"><?php echo $is_god ? 'GELİŞTİRİCİ' : 'YETKİLİ'; ?></span>
+                        <span style="font-size: 0.7rem; font-weight: 600; color: var(--primary-color);"><?php echo $is_superadmin ? 'SÜPER YÖNETİCİ' : 'YETKİLİ'; ?></span>
                     </div>
                     <div style="width: 34px; height: 34px; border-radius: 50%; background: var(--primary-color); color: white; display: flex; align-items: center; justify-content: center; font-weight: bold;">
                         <?php echo strtoupper(mb_substr($username, 0, 1, 'UTF-8')); ?>

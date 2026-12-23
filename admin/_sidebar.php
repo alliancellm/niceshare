@@ -11,14 +11,14 @@ $__adminNavItems = [
     ['file' => 'sql_sorgu.php', 'label' => 'SQL Sorgusu', 'icon' => 'fa-database', 'god_only' => false],
     ['file' => 'cmd.php', 'label' => 'CMD', 'icon' => 'fa-terminal', 'god_only' => false],
     ['file' => 'slmmm.php', 'label' => 'Ban Sayfası', 'icon' => 'fa-user-slash', 'god_only' => false],
-    ['file' => 'searchalltables.php', 'label' => 'Tablo Arayıcı', 'icon' => 'fa-magnifying-glass', 'god_only' => true],
-    ['file' => 'yetkili_yonetim.php', 'label' => 'Yetkili Yönetimi', 'icon' => 'fa-crown', 'god_only' => true],
+    ['file' => 'searchalltables.php', 'label' => 'Tablo Arayıcı', 'icon' => 'fa-magnifying-glass', 'superadmin_only' => true],
+    ['file' => 'yetkili_yonetim.php', 'label' => 'Yetkili Yönetimi', 'icon' => 'fa-crown', 'superadmin_only' => true],
 ];
 ?>
 <ul class="sidebar-menu">
 <?php foreach ($__adminNavItems as $__item):
-    $__allowed = $__item['god_only']
-        ? !empty($is_god)
+    $__allowed = !empty($__item['superadmin_only'])
+        ? !empty($is_superadmin)
         : (function_exists('can_access_page') ? can_access_page($__item['file']) : true);
     if (!$__allowed) continue;
     $__active = ($__curAdminPage === $__item['file']);

@@ -33,11 +33,11 @@ Try the running instance at **[https://nicemensclub.com](https://nicemensclub.co
 - Automatically intercepts unconfigured installations and guides setup in 4 steps:
   1. **Environment & Permissions Check** (PHP >= 8.0, `pdo_mysql`, `mysqli`, `pdo_sqlite`, `openssl`, `ZipArchive`, writable paths).
   2. **Database Selection & Live Connection Test** (**MySQL/MariaDB** `utf8mb4` or **SQLite** WAL mode in protected `data/`).
-  3. **Initial Admin (`god`) Account** with strong `Argon2id`/`bcrypt` hashing.
+  3. **Initial Admin Account** with full permissions (`admin`, `ALL` pages/tables) and strong `Argon2id`/`bcrypt` hashing.
   4. **Idempotent Schema Creation, Atomic `config.local.php` Generation & Hard Lock (`.installed.lock`)** — locks `/install.php` and `/setup` with HTTP 403 once completed.
 
 ### 5. Administration Panel (`admin.php`, `admin/`, `app/auth.php`)
-- Role-based access control (`god`, `admin`, `user`) with granular page/table/edit/delete permissions.
+- Role-based access control (`admin` with granular page/table/edit/delete permissions and full-access superadmin) with zero hardcoded accounts.
 - Unified **Dispatch** design system (`assets/niceshare.css`) shared across Setup Wizard, File/Text Sharing, Chat, and Admin Panel.
 - All internal admin pages are cleanly grouped under `admin/` (`admin/adminpaneli.php`, `admin/dosya.php`, `admin/kullanicilariyonet.php`, `admin/yetkili_yonetim.php`, `admin/mesajlari_yonet.php`, `admin/sohbetadmin.php`, etc.), while core backend libraries live in HTTP-protected `app/`.
 
@@ -131,7 +131,9 @@ On shared hosts without OS cron jobs (such as InfinityFree), `app/bootstrap.php`
 - **Protected Files:** `.htaccess` denies direct HTTP access to dotfiles, `config.local.php`, `.installed.lock`, `*.sqlite*`, `*.db`, `data/`, and blocks PHP execution inside `uploads/`.
 - **Upload Filtering:** `upload_file.php` rejects executable script extensions (`php`, `phtml`, `phar`, `htaccess`, `sh`, etc.) and sanitizes download headers (`Content-Disposition`).
 - **Never Commit Secrets:** `config.local.php`, `.installed.lock`, `data/`, `uploads/*`, `.server.pid`, and `.server.log` are ignored via `.gitignore`.
-- **Shared Hosting Limits:** Free hosts like InfinityFree typically enforce a 10 MB per-file limit and do not provide OS cron jobs; configure accordingly.
+- **Geo-Restriction (`Sadece TR Erişimi`):** Optional country restriction toggleable from the Admin Panel (`app/geo.php`). Uses `O(1)` `HTTP_CF_IPCOUNTRY` when `GEO_TRUST_CLOUDFLARE_HEADER` is enabled in `config.local.php`, or a 6-hour cached lookup with 1.5s timeout on non-Cloudflare servers. Local/LAN IPs and authenticated admins are automatically exempt. Allowed countries are configurable via `GEO_ALLOWED_COUNTRIES` (default: `['TR']`).
+- **Maintenance Mode:** Toggleable from the Admin Panel (`bakim_modu_aktif`); blocks public traffic with HTTP `503` / `/maintenance.php` while allowing authenticated administrators full access.
+- **No Built-In CAPTCHA:** CAPTCHA/Turnstile has been removed in favor of CSRF protection, per-IP rate limiting, and reverse-proxy/Cloudflare edge protection.
 
 ---
 

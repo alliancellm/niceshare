@@ -21,41 +21,6 @@ function log_security_event($reason, $target_script) {
     }
 }
 
-$conn_check = connectToDatabase();
-$ayar_sorgusu = $conn_check->query("SELECT ayar_degeri FROM ayarlar WHERE ayar_anahtari = 'cloudflare_turnstile_enabled'");
-$sonuc = $ayar_sorgusu->fetch_assoc();
-$cloudflare_etkin = ($sonuc && $sonuc['ayar_degeri'] == '1');
-$conn_check->close();
-
-$isAdmin = isset($_SESSION["admin_logged_in"]) && $_SESSION["admin_logged_in"] === true;
-
-if ($cloudflare_etkin && !$isAdmin) {
-    $script_name = basename($_SERVER['SCRIPT_NAME']);
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_POST['cf-turnstile-response'])) {
-        log_security_event('Geçersiz istek metodu veya eksik token', $script_name);
-        header('Location: error.php?msg=Güvenlik hatası. Geçersiz istek.');
-        exit;
-    }
-    $token = $_POST['cf-turnstile-response'];
-    $secretKey = defined('TURNSTILE_SECRET_KEY') ? TURNSTILE_SECRET_KEY : '';
-    $data = ['secret' => $secretKey, 'response' => $token, 'remoteip' => $_SERVER['REMOTE_ADDR']];
-    $options = ['http' => ['header' => "Content-type: application/x-www-form-urlencoded\r\n", 'method' => 'POST', 'content' => http_build_query($data)]];
-    $context  = stream_context_create($options);
-    $result = file_get_contents('https://challenges.cloudflare.com/turnstile/v0/siteverify', false, $context);
-    if ($result === FALSE) {
-        log_security_event('Cloudflare API\'sine ulaşılamadı', $script_name);
-        header("Location: error.php?msg=Güvenlik sunucusuna ulaşılamadı.");
-        exit;
-    }
-    $response = json_decode($result, true);
-    if (!isset($response['success']) || !$response['success']) {
-        $error_codes = isset($response['error-codes']) ? implode(', ', $response['error-codes']) : 'yok';
-        log_security_event('Başarısız doğrulama. Hata kodları: ' . $error_codes, $script_name);
-        header("Location: error.php?msg=Bot doğrulaması başarısız oldu.");
-        exit;
-    }
-}
-
 if (
     empty($_SESSION['csrf_token']) ||
     empty($_POST['csrf_token']) ||
