@@ -1,0 +1,77 @@
+Require all granted
+
+php_value display_errors On
+php_value error_reporting 1
+php_value mbstring.http_input auto
+php_value date.timezone Europe/Istanbul
+php_value upload_max_filesize 100M
+php_value post_max_size 100M
+php_value session.cookie_httponly 1
+php_value session.use_only_cookies 1
+
+ErrorDocument 400 /error.php
+ErrorDocument 401 /error.php
+ErrorDocument 403 /error.php
+ErrorDocument 404 /error.php
+ErrorDocument 503 /error.php
+
+<IfModule mod_headers.c>
+Header set X-XSS-Protection "1; mode=block"
+Header set X-Frame-Options "SAMEORIGIN"
+Header set X-Content-Type-Options "nosniff"
+Header set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+</IfModule>
+
+RewriteEngine On
+RewriteBase /
+
+<FilesMatch "^\.">
+Require all denied
+</FilesMatch>
+
+<FilesMatch "\.php$">
+SetHandler application/x-httpd-php
+Require all granted
+</FilesMatch>
+
+RewriteRule ^admin/?$ admin.php [L]
+RewriteRule ^yolo/?$ aa.html [L]
+RewriteRule ^kod/?$ slmm.html [L]
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^([a-km-z2-9]{7}dsy)/?$ view.php?f=$1 [L,QSA]
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^([a-km-z2-9]{7}mtn)/?$ view.php?t=$1 [L,QSA]
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^metin([0-9]+)/?$ view.php?t=metin$1 [L,QSA]
+
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^dosya([0-9]+)/?$ view.php?f=dosya$1 [L,QSA]
+
+# 1. nicemensclub.com üzerinden /nicehare yoluna doğrudan erişimi engelle (404 Sayfa Bulunamadı)
+RewriteCond %{HTTP_HOST} ^(www\.)?nicemensclub\.com$ [NC]
+RewriteCond %{REQUEST_URI} ^/nicehare [NC]
+RewriteRule ^ - [R=404,L]
+
+# 2. ns.nicemensclub.com isteklerini arka planda /nicehare klasörüne eşle
+RewriteCond %{HTTP_HOST} ^(www\.)?ns\.nicemensclub\.com$ [NC]
+RewriteCond %{REQUEST_URI} !^/nicehare/ [NC]
+RewriteRule ^(.*)$ /nicehare/$1 [L]
+
+
+
+<FilesMatch "\.(json|txt|log|sql|xml|csv|ini|bak)$">
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteCond %{HTTP_REFERER} !^https?://(www\.)?dosya\.rf\.gd [NC]
+RewriteRule .* - [F]
+</IfModule>
+</FilesMatch>
+
+Options -Indexes
