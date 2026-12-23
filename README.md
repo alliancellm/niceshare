@@ -119,4 +119,10 @@ Open `http://127.0.0.1:8080` — you will be redirected to `/install.php` to com
 
 ---
 
+## License
+
+This project is licensed under the **GNU General Public License v3.0 (GPL-3.0)** — see the [LICENSE](LICENSE) file for details.
+
+---
+
 *Self-hosted PHP application — File Sharing, Text Sharing & Encrypted Chat.*
