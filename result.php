@@ -123,7 +123,7 @@ if (isset($_GET["type"]) && isset($_GET["id"])) {
     <header class="dispatch-nav">
         <div class="container row">
             <a href="index.php" class="brandmark">
-                <img src="/fotolar/logo.png" alt="NiceShare" style="width:30px;height:30px;object-fit:contain;">
+                <img src="/fotolar/logo.webp" alt="NiceShare" style="width:30px;height:30px;object-fit:contain;">
                 <span class="word">NiceShare</span>
               
             </a>

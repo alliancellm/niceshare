@@ -255,7 +255,7 @@ $dbConnection->close();
     <header class="dispatch-nav">
         <div class="container row">
             <a href="<?= htmlspecialchars($backHref, ENT_QUOTES, 'UTF-8') ?>" class="brandmark">
-                <img src="/fotolar/logo.png" alt="NiceShare">
+                <img src="/fotolar/logo.webp" alt="NiceShare">
                 <span class="word">NiceShare</span>
               
             </a>

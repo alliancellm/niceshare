@@ -155,7 +155,7 @@ $conn->close();
     <title>Kullanıcı Paneli - NiceShare</title>
     <link rel="stylesheet" href="/assets/niceshare.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="icon" type="image/png" href="fotolar/logo.png">
+    <link rel="icon" type="image/png" href="fotolar/logo.webp">
     <style>
         .panel-header{ padding:44px 0 26px; display:flex; flex-wrap:wrap; gap:16px; align-items:flex-end; justify-content:space-between; }
         .panel-header h1{ font-size:clamp(30px,5vw,44px); font-weight:600; margin-top:10px; }
@@ -229,7 +229,7 @@ $conn->close();
     <header class="dispatch-nav">
         <div class="container row">
             <a href="index.php" class="brandmark">
-                <img src="fotolar/logo.png" alt="NiceShare" style="width:30px;height:30px;object-fit:contain;">
+                <img src="fotolar/logo.webp" alt="NiceShare" style="width:30px;height:30px;object-fit:contain;">
                 <span class="word">NiceShare</span>
               
             </a>

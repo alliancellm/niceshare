@@ -55,13 +55,13 @@ ob_end_flush();
     <title>Hata — NiceShare</title>
     <link rel="stylesheet" href="/assets/niceshare.css?v=3" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-    <link rel="icon" type="image/png" href="/fotolar/logo.png" />
+    <link rel="icon" type="image/png" href="/fotolar/logo.webp" />
 </head>
 <body>
     <header class="dispatch-nav">
         <div class="container row">
             <a href="/index.php" class="brandmark">
-                <img src="/fotolar/logo.png" alt="NiceShare" />
+                <img src="/fotolar/logo.webp" alt="NiceShare" />
                 <span class="word">NiceShare</span>
             </a>
             <nav class="nav-links" style="display:flex;">

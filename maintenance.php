@@ -34,8 +34,8 @@ if (!$bakim_modu_etkin && !$isAdmin) {
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>NiceShare · Bakımdayız</title>
 <link rel="stylesheet" href="assets/niceshare.css">
-<link rel="icon" type="image/png" href="fotolar/logo.png">
-<link rel="apple-touch-icon" href="fotolar/logo.png">
+<link rel="icon" type="image/png" href="fotolar/logo.webp">
+<link rel="apple-touch-icon" href="fotolar/logo.webp">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <style>
     html,body{ height:100%; }
@@ -103,14 +103,14 @@ if (!$bakim_modu_etkin && !$isAdmin) {
 <div id="preloader">
     <div class="logo-box">
         <div class="shimmer"></div>
-        <img src="fotolar/logo.png" alt="Logo" class="loader-logo">
+        <img src="fotolar/logo.webp" alt="Logo" class="loader-logo">
     </div>
 </div>
 
 <nav class="dispatch-nav">
     <div class="container row">
         <a href="index.php" class="brandmark">
-            <img src="fotolar/logo.png" alt="NiceShare">
+            <img src="fotolar/logo.webp" alt="NiceShare">
             <span class="word">NiceShare</span>
           
         </a>

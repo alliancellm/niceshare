@@ -6,7 +6,7 @@
     <title>Gizlilik Politikası - NiceShare</title>
     <link rel="stylesheet" href="/assets/niceshare.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="icon" type="image/png" href="fotolar/logo.png">
+    <link rel="icon" type="image/png" href="fotolar/logo.webp">
     <style>
         .policy-wrap{ max-width:760px; margin:0 auto; padding:48px 0 80px; }
         .policy-head{ text-align:center; margin-bottom:34px; }
@@ -24,7 +24,7 @@
     <header class="dispatch-nav">
         <div class="container row">
             <a href="index.php" class="brandmark">
-                <img src="/fotolar/logo.png" alt="NiceShare">
+                <img src="/fotolar/logo.webp" alt="NiceShare">
                 <span class="word">NiceShare</span>
               
             </a>
