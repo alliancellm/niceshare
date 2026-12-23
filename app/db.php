@@ -432,6 +432,12 @@ class NiceShareResult
         return $this->rows[$this->cursor++];
     }
 
+    public function fetch_row(): ?array
+    {
+        $row = $this->fetch_assoc();
+        return $row === null ? null : array_values($row);
+    }
+
     public function fetch_all(int $mode = MYSQLI_ASSOC): array
     {
         return $this->rows;
@@ -548,6 +554,15 @@ class NiceShareDB
             return $sql;
         }
         // Adapt common MySQLisms to SQLite transparently
+        if (preg_match("/^\s*SHOW\s+TABLES\s+LIKE\s+'([^']+)'\s*$/i", $sql, $m)) {
+            return "SELECT name FROM sqlite_master WHERE type='table' AND name = '" . str_replace("'", "''", $m[1]) . "'";
+        }
+        if (preg_match('/^\s*SHOW\s+TABLES\s*$/i', $sql)) {
+            return "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name";
+        }
+        if (preg_match('/^\s*SHOW\s+COLUMNS\s+FROM\s+`?([a-zA-Z0-9_]+)`?\s*$/i', $sql, $m)) {
+            return "SELECT name AS Field, type AS Type, CASE WHEN \"notnull\"=0 THEN 'YES' ELSE 'NO' END AS \"Null\", CASE WHEN pk=1 THEN 'PRI' ELSE '' END AS \"Key\", dflt_value AS \"Default\", '' AS Extra FROM pragma_table_info('{$m[1]}')";
+        }
         $sql = preg_replace('/\bINSERT\s+IGNORE\s+INTO\b/i', 'INSERT OR IGNORE INTO', $sql);
         $sql = preg_replace('/NOW\(\)\s*-\s*INTERVAL\s+(\d+)\s+MINUTE/i', "datetime('now', '-$1 minutes')", $sql);
         $sql = preg_replace('/\bNOW\(\)/i', "datetime('now')", $sql);

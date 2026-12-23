@@ -292,13 +292,7 @@ $ip_logs = $pdo->query("SELECT * FROM chat_ip_logs ORDER BY id DESC LIMIT 50")->
         <div class="sidebar-brand">
             <h1>NiceShare Admin</h1>
         </div>
-        <ul class="sidebar-menu">
-            <li><a href="#" class="tab-link active" data-target="tab-users"><i class="fas fa-users"></i> Kullanıcı Yönetimi</a></li>
-            <li><a href="#" class="tab-link" data-target="tab-messages"><i class="fas fa-comments"></i> Mesaj Yönetimi</a></li>
-            <li><a href="#" class="tab-link" data-target="tab-impersonate"><i class="fas fa-user-secret"></i> Admin Mesaj Gönderimi</a></li>
-            <li><a href="#" class="tab-link" data-target="tab-logs"><i class="fas fa-shield-alt"></i> Güvenlik Logları</a></li>
-            <li><a href="#" class="tab-link" data-target="tab-danger"><i class="fas fa-exclamation-triangle"></i> Tehlikeli Bölge</a></li>
-        </ul>
+        <?php include __DIR__ . '/_sidebar.php'; ?>
     </aside>
 
     <!-- Main Content -->

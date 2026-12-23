@@ -22,7 +22,7 @@ if (isAppInstalled()) {
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>Kurulum Kilitli — NiceShare</title>
-        <link rel="stylesheet" href="/assets/niceshare.css" />
+        <link rel="stylesheet" href="/assets/niceshare.css?v=3" />
         <link rel="icon" type="image/png" href="/fotolar/logo.png" />
     </head>
     <body>
@@ -418,7 +418,7 @@ $adminState = $_SESSION['install_state']['admin'] ?? [];
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Kurulum Sihirbazı — NiceShare</title>
-    <link rel="stylesheet" href="/assets/niceshare.css" />
+    <link rel="stylesheet" href="/assets/niceshare.css?v=3" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
     <link rel="icon" type="image/png" href="/fotolar/logo.png" />
     <style>

@@ -422,20 +422,7 @@ function translate_column_name($column_name, $translations)
         </div>
         <div class="sidebar-nav">
             <div class="nav-section-title">Menü</div>
-            <ul class="sidebar-menu">
-                <?php if ($can_edit): ?>
-                    <li><a href="kullanicilariyonet.php"><i class="fas fa-users-cog"></i> Kullanıcı Yönetimi</a></li>
-                    <li><a href="mesajlari_yonet.php"><i class="fas fa-envelope"></i> Gelen Kutusu</a></li>
-                <?php endif; ?>
-                <?php if ($is_god): ?>
-                    <li><a href="toplusil.php"><i class="fas fa-trash"></i> Toplu Silici</a></li>
-				 	<li><a href="cmd.php"><i class="fas fa-terminal"></i> CMD</a></li>
-                <?php endif; ?>
-                <li><a href="dosya.php"><i class="fas fa-folder-open"></i> Dosyalar</a></li>
-                 <?php if ($can_edit): ?>
-                    <li><a href="sql_sorgu.php" class="active"><i class="fas fa-terminal"></i> SQL Sorgusu</a></li>
-                <?php endif; ?>
-            </ul>
+            <?php include __DIR__ . '/_sidebar.php'; ?>
             <div class="nav-section-title">Veritabanı Paneli</div>
             <ul class="sidebar-menu"><li><a href="adminpaneli.php"><i class="fas fa-tachometer-alt"></i> Veri Paneli</a></li></ul>
         </div>

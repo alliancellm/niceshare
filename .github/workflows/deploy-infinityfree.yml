@@ -52,16 +52,17 @@ jobs:
           set ftp:ssl-allow true
           set ftp:ssl-force $( [ "$FTP_ALLOW_PLAIN" = "true" ] && echo "false" || echo "true" )
           set ssl:verify-certificate no
-          set net:timeout 25
-          set net:max-retries 3
-          set net:reconnect-interval-base 5
+          set net:timeout 45
+          set net:max-retries 5
+          set net:reconnect-interval-base 3
           set xfer:clobber on
 
           mirror --reverse \
+            --only-newer \
             --delete \
             --no-perms \
             --verbose \
-            --parallel=2 \
+            --parallel=1 \
             --exclude-glob .git* \
             --exclude-glob .git/** \
             --exclude-glob .github/** \

@@ -294,39 +294,7 @@ $conn_page->close();
         <div class="sidebar-header"><a href="adminpaneli.php" class="logo">NiceShare</a></div>
         <div class="sidebar-nav">
             <div class="nav-section-title">Menü</div>
-            <ul class="sidebar-menu">
-                <?php if ($is_god): ?>
-                    <li style="background-color:var(--brass); border-radius:999px;"><a style="color:#1a1206;" href="yetkili_yonetim.php"><i class="fas fa-crown"></i> Yetkili Yönetimi</a></li>
-                <?php endif; ?>
-
-                <?php if (
-                    can_access_page("kullanicilariyonet.php")
-                ): ?><li><a href="kullanicilariyonet.php" class="active"><i class="fas fa-users-cog"></i> Kullanıcı Yönetimi</a></li><?php endif; ?>
-                <?php if (
-                    can_access_page("mesajlari_yonet.php")
-                ): ?><li style="background-color:var(--seal); border-radius:999px;"><a style="color:white;" href="mesajlari_yonet.php"><i class="fas fa-times-circle"></i> Gelen Kutusu</a></li><?php endif; ?>
-                <?php if (
-                    can_access_page("toplusil.php")
-                ): ?><li><a href="toplusil.php"><i class="fas fa-trash"></i> Toplu Silici</a></li><?php endif; ?>
-                <?php if (
-                    can_access_page("cmd.php")
-                ): ?><li><a href="cmd.php"><i class="fas fa-terminal"></i> CMD</a></li><?php endif; ?>
-                <?php if (
-                    can_access_page("dosya.php")
-                ): ?><li><a href="dosya.php"><i class="fas fa-folder-open"></i> Dosyalar</a></li><?php endif; ?>
-                <?php if (
-                    can_access_page("sql_sorgu.php")
-                ): ?><li><a href="sql_sorgu.php"><i class="fas fa-terminal"></i> SQL Sorgusu</a></li><?php endif; ?>
-                <?php if (
-                    can_access_page("slmmm.php")
-                ): ?><li><a href="slmmm.php"><i class="fas fa-user-slash"></i> Ban Sayfası</a></li><?php endif; ?>
-                <?php if (
-                    can_access_page("ai_yonetim.php")
-                ): ?><li><a href="ai_yonetim.php"><i class="fas fa-microchip"></i> AI Yönetim</a></li><?php endif; ?>
-                <?php if (
-                    can_access_page("sohbetadmin.php")
-                ): ?><li><a href="sohbetadmin.php"><i class="fas fa-user-shield"></i> Sohbet Kontrol</a></li><?php endif; ?>
-            </ul>
+            <?php include __DIR__ . '/_sidebar.php'; ?>
             <div class="nav-section-title">Veritabanı Paneli</div>
             <ul class="sidebar-menu"><li><a href="adminpaneli.php"><i class="fas fa-tachometer-alt"></i> Veri Paneli</a></li></ul>
         </div>

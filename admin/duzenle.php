@@ -260,16 +260,7 @@ $conn->close();
         </div>
         <div class="sidebar-nav">
             <div class="nav-section-title">Veritabanı Tabloları</div>
-            <ul class="sidebar-menu">
-                <?php foreach ($tables as $table_item): ?>
-                    <li>
-                        <a href="adminpaneli.php?table=<?php echo htmlspecialchars($table_item); ?>" class="<?php echo ($table === $table_item) ? "active" : ""; ?>">
-                            <i class="fas fa-table"></i>
-                            <?php echo htmlspecialchars(translate_column_name($table_item, $translations_php)); ?>
-                        </a>
-                    </li>
-                <?php endforeach; ?>
-            </ul>
+            <?php include __DIR__ . '/_sidebar.php'; ?>
         </div>
     </aside>
     

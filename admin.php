@@ -223,7 +223,7 @@ if (
     <meta charset="utf-8" />
     <meta content="width=device-width, initial-scale=1.0" name="viewport" />
     <title>Admin - NiceShare</title>
-    <link rel="stylesheet" href="/assets/niceshare.css">
+    <link rel="stylesheet" href="/assets/niceshare.css?v=3">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="icon" type="image/png" href="fotolar/logo.png">
     <style>

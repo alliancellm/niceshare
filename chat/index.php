@@ -289,7 +289,7 @@ if (isset($_GET["api"])) {
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="csrf-token" content="<?= $_SESSION["csrf_token"] ?? "" ?>">
 <title>NiceShare · Sohbet</title>
-<link rel="stylesheet" href="../assets/niceshare.css">
+<link rel="stylesheet" href="../assets/niceshare.css?v=3">
 <link rel="icon" type="image/png" href="../fotolar/logo.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="apple-touch-icon" href="../fotolar/logo.png">

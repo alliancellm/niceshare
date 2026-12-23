@@ -9,13 +9,14 @@ check_access(["admin", "god"]);
 
 require_once __DIR__ . '/../config.php';
 
+$db_driver_label = (defined('DB_DRIVER') && DB_DRIVER === 'sqlite') ? 'SQLite Veritabanı' : 'Ana Veritabanı';
 $db_ayarlari = [
     "db1" => [
         "host" => DB_HOST,
         "user" => DB_USER,
         "pass" => DB_PASS,
-        "name" => DB_NAME,
-        "label" => "Ana Veritabanı",
+        "name" => (defined('DB_DRIVER') && DB_DRIVER === 'sqlite') ? basename(DB_SQLITE_PATH) : DB_NAME,
+        "label" => $db_driver_label,
     ],
 ];
 
@@ -64,22 +65,15 @@ if (isset($_SESSION["show_welcome_animation"])) {
 }
 
 // ==========================================
-// SEÇİLİ VERİTABANINA BAĞLANMA
+// TEK YAPILANDIRILMIŞ VERİTABANINA OTOMATİK BAĞLANMA (MySQL / SQLite)
 // ==========================================
-$conn = null;
-$db_secildi_mi = isset($_SESSION["secili_db"]);
-
-if ($db_secildi_mi) {
-    $aktif_db = $db_ayarlari[$_SESSION["secili_db"]];
-    $conn = new mysqli($aktif_db["host"], $aktif_db["user"], $aktif_db["pass"]);
-    if ($conn->connect_error) {
-        die("Sunucuya bağlanılamadı: " . $conn->connect_error);
-    }
-    $conn->set_charset("utf8mb4");
-    if (!$conn->select_db($aktif_db["name"])) {
-        die("Veritabanı seçilemedi! Sunucu Hatası: " . $conn->error);
-    }
+$_SESSION["secili_db"] = "db1";
+$db_secildi_mi = true;
+$conn = connectToDatabase();
+if (!$conn || $conn->connect_error) {
+    die("Veritabanına bağlanılamadı.");
 }
+$conn->set_charset("utf8mb4");
 
 // Ayarları Güncelleme (SADECE DÜZENLEME YETKİSİ OLANLAR YAPABİLİR)
 if (
@@ -581,7 +575,7 @@ if ($conn) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Yönetim Paneli — NiceShare</title>
-    <link rel="stylesheet" href="/assets/niceshare.css">
+    <link rel="stylesheet" href="/assets/niceshare.css?v=3">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="icon" type="image/png" href="/fotolar/logo.png">
 
@@ -746,42 +740,7 @@ if ($conn) {
         <div class="sidebar-header"><a href="adminpaneli.php" class="logo">NiceShare</a></div>
         <div class="sidebar-nav">
             <div class="nav-section-title">Menü</div>
-            <ul class="sidebar-menu">
-                <?php if ($is_god): ?>
-                    <li style="background-color:var(--brass); border-radius:999px;"><a style="color:#1a1206;" href="yetkili_yonetim.php"><i class="fas fa-crown"></i> Yetkili Yönetimi</a></li>
-                <?php endif; ?>
-                <?php if ($is_god): ?>
-                    <li style="background-color:var(--brass); border-radius:999px;"><a style="color:#1a1206;" href="searchalltables.php"><i class="fas fa-crown"></i> Tablo Arayıcı</a></li>
-                <?php endif; ?>
-                <?php if (
-                    can_access_page("kullanicilariyonet.php")
-                ): ?><li><a href="kullanicilariyonet.php"><i class="fas fa-users-cog"></i> Kullanıcı Yönetimi</a></li><?php endif; ?>
-                <?php if (
-                    can_access_page("mesajlari_yonet.php")
-                ): ?><li style="background-color:var(--seal); border-radius:999px;"><a style="color:white;" href="mesajlari_yonet.php"><i class="fas fa-times-circle"></i> Gelen Kutusu</a></li><?php endif; ?>
-                <?php if (
-                    can_access_page("toplusil.php")
-                ): ?><li><a href="toplusil.php"><i class="fas fa-trash"></i> Toplu Silici</a></li><?php endif; ?>
-                <?php if (
-                    can_access_page("cmd.php")
-                ): ?><li><a href="cmd.php"><i class="fas fa-terminal"></i> CMD</a></li><?php endif; ?>
-                <?php if (
-                    can_access_page("dosya.php")
-                ): ?><li><a href="dosya.php"><i class="fas fa-folder-open"></i> Dosyalar</a></li><?php endif; ?>
-                <?php if (
-                    can_access_page("sql_sorgu.php")
-                ): ?><li><a href="sql_sorgu.php"><i class="fas fa-terminal"></i> SQL Sorgusu</a></li><?php endif; ?>
-              
-                <?php if (
-                    can_access_page("slmmm.php")
-                ): ?><li><a href="slmmm.php"><i class="fas fa-user-slash"></i> Ban Sayfası</a></li><?php endif; ?>
-                <?php if (
-                    can_access_page("ai_yonetim.php")
-                ): ?><li><a href="ai_yonetim.php"><i class="fas fa-microchip"></i> AI Yönetim</a></li><?php endif; ?>
-                <?php if (
-                    can_access_page("sohbetadmin.php")
-                ): ?><li><a href="sohbetadmin.php"><i class="fas fa-user-shield"></i> Sohbet Kontrol</a></li><?php endif; ?>
-            </ul>
+            <?php include __DIR__ . '/_sidebar.php'; ?>
             <div class="nav-section-title">Veritabanı Tabloları</div>
             <ul class="sidebar-menu">
                 <?php if (!$db_secildi_mi): ?>
@@ -831,11 +790,7 @@ $table_item
                 </h1>
             </div>
             <div class="header-right">
-                <?php if ($db_secildi_mi): ?>
-                    <a href="?db_temizle=1" class="btn btn-sm btn-purple responsive-btn" title="Farklı Bir Veritabanı Seç">
-                        <i class="fas fa-database"></i> <span class="btn-text">DB Değiştir</span>
-                    </a>
-                <?php endif; ?>
+                <span class="badge badge-muted desktop-only"><?= htmlspecialchars($db_ayarlari["db1"]["label"], ENT_QUOTES, 'UTF-8') ?></span>
                 <button id="theme-toggle" class="theme-toggle-btn" title="Temayı Değiştir">
                     <i class="fas fa-moon"></i><i class="fas fa-sun"></i>
                 </button>
@@ -865,16 +820,7 @@ $table_item
         <main class="main-content">
             <?php if (!$db_secildi_mi): ?>
                 <div class="db-selection-container">
-                    <a href="?db_sec=db1" class="db-card"><i class="fas fa-database"></i><h3><?php echo $db_ayarlari[
-                        "db1"
-                    ]["label"]; ?></h3><p><?php echo $db_ayarlari["db1"][
-    "name"
-]; ?></p></a>
-                    <a href="?db_sec=db2" class="db-card"><i class="fas fa-server"></i><h3><?php echo $db_ayarlari[
-                        "db2"
-                    ]["label"]; ?></h3><p><?php echo $db_ayarlari["db2"][
-    "name"
-]; ?></p></a>
+                    <a href="?db_sec=db1" class="db-card"><i class="fas fa-database"></i><h3><?php echo htmlspecialchars($db_ayarlari["db1"]["label"], ENT_QUOTES, 'UTF-8'); ?></h3><p><?php echo htmlspecialchars($db_ayarlari["db1"]["name"], ENT_QUOTES, 'UTF-8'); ?></p></a>
                 </div>
             <?php else: ?>
                 <?php if ($can_edit && $ayarlar_tablosu_var_mi): ?>
